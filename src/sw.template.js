@@ -9,7 +9,7 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
   const page=e.request.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('index.html');
   if(page){ // 本体は新しいものを優先。3.5秒待ってもだめなら控えを使う。おかしな応答は控えに入れない
-    const net=fetch(e.request).then(r=>{if(r.ok&&r.type==='basic'&&(r.headers.get('content-type')||'').indexOf('text/html')>=0){const cp=r.clone();caches.open(V).then(c=>c.put('index.html',cp));return r;}return null;}).catch(()=>null);
+    const net=fetch(e.request.url,{cache:'no-cache'}).then(r=>{if(r.ok&&r.type==='basic'&&(r.headers.get('content-type')||'').indexOf('text/html')>=0){const cp=r.clone();caches.open(V).then(c=>c.put('index.html',cp));return r;}return null;}).catch(()=>null);
     const late=new Promise(res=>setTimeout(res,3500)).then(()=>caches.match('index.html'));
     e.respondWith(Promise.race([net.then(r=>r||caches.match('index.html')),late]).then(r=>r||net).then(r=>r||new Response('オフラインです。電波のある場所でもう一度ひらいてください。',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})));
   }else{
