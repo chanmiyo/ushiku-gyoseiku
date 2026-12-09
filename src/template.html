@@ -116,7 +116,8 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   <div class="acts">
     <button id="tgHeat" type="button"></button>
     <button id="tgLine" type="button"></button>
-    <button id="share" type="button">きょうのまとめを共有・コピー</button>
+    <button id="repImg" type="button" style="background:var(--pink);color:#fff">きょうの報告を画像で共有</button>
+    <button id="share" type="button">きょうのまとめを文字で共有・コピー</button>
     <button id="exp" type="button">バックアップを保存（「ファイルに保存」を選ぶ）</button>
     <button id="impB" type="button">バックアップを読みこむ（いまの記録に足します）</button>
     <input id="imp" type="file" accept="application/json,.json" hidden>
@@ -221,7 +222,8 @@ DATA.features.forEach(f=>{f.A=f.geometry.coordinates.reduce((s,p)=>s+ringA(p[0])
 function locate(lat,lng){
   const hits=[],near=[];
   for(const f of DATA.features){let d=1e9,inside=false;
-    for(const p of f.geometry.coordinates){const r=p[0];if(inRing(lng,lat,r))inside=true;for(let i=1;i<r.length;i++)d=Math.min(d,segD(lng,lat,r[i-1],r[i]));}
+    for(const p of f.geometry.coordinates){if(inRing(lng,lat,p[0])&&!p.slice(1).some(h=>inRing(lng,lat,h)))inside=true; // 2つめ以降の輪は「穴」（市外の飛び地）
+      for(const r of p)for(let i=1;i<r.length;i++)d=Math.min(d,segD(lng,lat,r[i-1],r[i]));}
     (inside?hits:near).push({f,d});}
   near.sort((a,b)=>a.d-b.d);hits.sort((a,b)=>a.f.A-b.f.A); // 内側にある小さい区を優先
   return{hit:hits[0],near:near[0],near2:near[1]};
@@ -459,6 +461,54 @@ function summary(){
 $('share').addEventListener('click',async()=>{const t=summary();
   try{if(navigator.share){await navigator.share({text:t});return;}}catch(e){if(e&&e.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(t);toast('まとめをコピーしました。LINEなどに貼りつけできます');}catch(e){toast('コピーできませんでした');}});
+// ---------- 報告の画像（1080×1350） ----------
+function reportCanvas(){
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const F=(px,b)=>(b?'800 ':'500 ')+px+'px -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif';
+  const dk=dayKey(),d=new Date(),wd='日月火水木金土'[d.getDay()];
+  const today=no=>isDone(no)&&dayKey(new Date(visits.visits[no].t))===dk;
+  const nos=DATA.features.map(f=>f.properties.no);
+  const tv=nos.filter(today).sort((a,b)=>visits.visits[a].t-visits.visits[b].t);
+  const ts=spots.spots.filter(s=>dayKey(new Date(s.t))===dk);
+  const n=doneCount(),dh=nos.reduce((s,no)=>s+(isDone(no)?HH(no):0),0),pct=Math.round(100*dh/HTOTAL),km=kmToday();
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textBaseline='middle';
+  g.fillStyle='#c2185b';g.fillRect(0,0,W,150);
+  g.fillStyle='#fff';g.font=F(58,1);g.fillText('まわった記録',48,78);
+  g.font=F(40,0);g.textAlign='right';g.fillText((d.getMonth()+1)+'月'+d.getDate()+'日（'+wd+'）',W-48,80);g.textAlign='left';
+  g.fillStyle='#16161a';g.font=F(46,0);g.fillText('済',48,250);
+  g.font=F(120,1);g.fillText(String(n),124,236);const w1=g.measureText(String(n)).width;
+  g.fillStyle='#4a4a50';g.font=F(46,0);g.fillText('/ '+TOTAL+' 区',124+w1+18,252);
+  g.textAlign='right';g.fillStyle='#12804a';g.font=F(72,1);g.fillText('約'+pct+'%',W-48,222);
+  g.fillStyle='#4a4a50';g.font=F(30,0);g.fillText('済の区の世帯',W-48,282);g.textAlign='left';
+  g.fillStyle='#eeeef1';g.fillRect(48,322,W-96,18);g.fillStyle='#12804a';g.fillRect(48,322,(W-96)*n/TOTAL,18);
+  g.fillStyle='#16161a';g.font=F(36,1);
+  g.fillText('きょう '+tv.length+'区'+(km>0.05?'　走った距離 約'+km.toFixed(1)+'km':'')+(ts.length?'　メモ '+ts.length+'件':''),48,388);
+  // 地図
+  let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;DATA.features.forEach(f=>f.geometry.coordinates.forEach(p=>p[0].forEach(q=>{if(q[0]<b0)b0=q[0];if(q[0]>b1)b1=q[0];if(q[1]<a0)a0=q[1];if(q[1]>a1)a1=q[1];})));
+  const bx=40,by=430,bw=W-80,bh=600,s=Math.min(bw/((b1-b0)*kx),bh/((a1-a0)*ky)),ox=bx+(bw-(b1-b0)*kx*s)/2,oy=by+(bh-(a1-a0)*ky*s)/2;
+  const X=lng=>ox+(lng-b0)*kx*s,Y=lat=>oy+(a1-lat)*ky*s;
+  g.lineJoin='round';g.lineCap='round';
+  DATA.features.slice().sort((x,y)=>y.A-x.A).forEach(f=>{const no=f.properties.no;g.fillStyle=today(no)?'#12804a':isDone(no)?'#9ed3b4':'#e6e6ea';g.strokeStyle='#fff';g.lineWidth=2;
+    f.geometry.coordinates.forEach(p=>{g.beginPath();p.forEach(r=>{r.forEach((q,i)=>{if(i)g.lineTo(X(q[0]),Y(q[1]));else g.moveTo(X(q[0]),Y(q[1]));});g.closePath();});g.fill('evenodd');g.stroke();});});
+  g.strokeStyle='#0b57d0';g.lineWidth=4;track.segs.forEach(sg=>{if(sg.p.length<2)return;g.beginPath();sg.p.forEach((q,i)=>{const x=X(q[1]/1e5),y=Y(q[0]/1e5);if(i)g.lineTo(x,y);else g.moveTo(x,y);});g.stroke();});
+  ts.forEach(sp=>{g.beginPath();g.arc(X(sp.lng),Y(sp.lat),10,0,7);g.fillStyle=KC[sp.kind]||'#555';g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();});
+  // 凡例
+  let lx=48;const lg=(c,tx)=>{g.fillStyle=c;g.fillRect(lx,1048,30,30);g.fillStyle='#4a4a50';g.font=F(28,0);g.fillText(tx,lx+40,1064);lx+=40+g.measureText(tx).width+36;};
+  lg('#12804a','きょう まわった');lg('#9ed3b4','前に まわった');lg('#e6e6ea','まだ');
+  if(km>0.05){g.fillStyle='#0b57d0';g.fillRect(lx,1059,30,6);g.fillStyle='#4a4a50';g.fillText('走った線',lx+40,1064);}
+  // きょうまわった区
+  g.fillStyle='#16161a';g.font=F(32,1);g.fillText(tv.length?'きょう まわった区':'きょうは まだ記録がありません',48,1126);
+  if(tv.length){g.font=F(30,0);g.fillStyle='#16161a';const txt=tv.map(no=>FEAT[no].properties.name).join('、'),maxW=W-96,lines=[];let ln='';
+    for(const ch of txt){if(g.measureText(ln+ch).width>maxW){lines.push(ln);ln=ch;}else ln+=ch;}if(ln)lines.push(ln);
+    if(lines.length>3){lines.length=3;let l=lines[2];while(g.measureText(l+'…ほか').width>maxW)l=l.slice(0,-1);lines[2]=l+'…ほか';}
+    lines.forEach((l,i)=>g.fillText(l,48,1176+i*44));}
+  g.fillStyle='#8a8a90';g.font=F(24,0);g.fillText('牛久市の行政区（67区）。境界と世帯数は目安です。',48,1316);
+  return cv;
+}
+$('repImg').addEventListener('click',()=>{let cv;try{cv=reportCanvas();}catch(e){toast('画像を作れませんでした');return;}
+  cv.toBlob(async blob=>{if(!blob){toast('画像を作れませんでした');return;}const name='mawatta-'+dayKey()+'.png';
+    try{const f=new File([blob],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+    const a=el('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();toast('画像を保存しました');},'image/png');});
 function backup(){saveTrack(true);const o={app:'ushiku-gyoseiku',v:1,at:Date.now(),data:{}};LS.keys().forEach(k=>{if(k!==PK)o.data[k]=LS.get(k,null);});return JSON.stringify(o);}
 $('exp').addEventListener('click',async()=>{const name='gyoseiku-backup-'+dayKey()+'.json',blob=new Blob([backup()],{type:'application/json'});
   try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
