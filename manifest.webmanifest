@@ -1,1 +1,25 @@
-{"name": "いまどこの行政区？", "short_name": "行政区", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#e8417a", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}
+{
+ "id": "./",
+ "lang": "ja",
+ "name": "いまどこの行政区？（牛久市）",
+ "short_name": "うしく行政区",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#c2185b",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
