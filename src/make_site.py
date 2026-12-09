@@ -1,6 +1,22 @@
-# template.html + gyoseiku.geojson -> 公開用 index.html
-import sys
-tpl,geo,out=sys.argv[1:4]
-t=open(tpl,encoding='utf-8').read(); d=open(geo,encoding='utf-8').read()
-assert '__DATA__' in t
-open(out,'w',encoding='utf-8').write(t.replace('__DATA__',d))
+# 使い方: python3 src/make_site.py   （リポジトリの一番上で実行）
+# src/template.html + gyoseiku.geojson -> index.html、src/sw.template.js -> sw.js
+import hashlib, datetime, pathlib, json, sys
+root=pathlib.Path(__file__).resolve().parent.parent
+tpl=(root/'src/template.html').read_text(encoding='utf-8')
+geo=(root/'gyoseiku.geojson').read_text(encoding='utf-8')
+fc=json.loads(geo)
+# ビルド時の検査
+assert len(fc['features'])==67, '行政区は67のはず'
+assert sorted(f['properties']['no'] for f in fc['features'])==list(range(1,68)), '番号が1〜67でそろっていない'
+for f in fc['features']:
+    for k in ('name','dp','c','h'): assert k in f['properties'], (f['properties'].get('name'),k)
+assert tpl.count('__DATA__')==1 and tpl.count('__VER__')==1
+h=hashlib.sha256()
+h.update(tpl.encode()); h.update(geo.encode())
+for p in ('lib/leaflet.js','lib/leaflet.css','manifest.webmanifest','icon-192.png','apple-touch-icon.png'):
+    assert (root/p).exists(), p
+    h.update((root/p).read_bytes())
+ver=datetime.date.today().isoformat()+'-'+h.hexdigest()[:8]
+(root/'index.html').write_text(tpl.replace('__DATA__',geo).replace('__VER__',ver),encoding='utf-8')
+(root/'sw.js').write_text((root/'src/sw.template.js').read_text(encoding='utf-8').replace('__V__',ver),encoding='utf-8')
+print('built',ver)
