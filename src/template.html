@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>いまどこの行政区？｜牛久市</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="行政区">
+<meta name="theme-color" content="#e8417a">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#1d1d1f;--pink:#e8417a;--sub:#6b6b70;--line:#eee}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+header{padding:calc(12px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+h1{font-size:15px;margin:0;color:var(--sub);font-weight:500}
+#res{font-size:30px;font-weight:800;line-height:1.2;margin:2px 0 0;color:var(--pink)}
+#res small{font-size:16px;color:var(--ink);font-weight:500}
+#note{font-size:13px;color:var(--sub);min-height:1.5em}
+#note.warn{color:#b35b00}
+#map{flex:1;min-height:300px}
+.bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);flex-wrap:wrap}
+button,.btn{flex:1 1 140px;min-height:48px;border:0;border-radius:24px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}
+#go{background:var(--pink);color:#fff}
+#gm{background:#f1f1f3;color:var(--ink)}
+#gm[aria-disabled=true]{opacity:.4;pointer-events:none}
+select{flex:1 1 100%;min-height:44px;font:inherit;font-size:16px;border:1px solid #ddd;border-radius:12px;padding:0 10px;background:#fff}
+.lbl{background:none;border:0;font:800 11px "M PLUS Rounded 1c",sans-serif;color:#333;text-shadow:0 0 3px #fff,0 0 3px #fff}
+footer{font-size:12px;color:var(--sub);padding:0 16px 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>牛久市　いまどこの行政区？</h1>
+  <div id="res">「いまの場所を調べる」を押してね</div>
+  <div id="note">地図をタップしても、その場所の行政区がわかります</div>
+</header>
+<div id="map"></div>
+<div class="bar">
+  <button id="go" type="button">📍 いまの場所を調べる</button>
+  <a id="gm" class="btn" aria-disabled="true" href="#" target="_blank" rel="noopener">Googleマップで開く</a>
+  <select id="sel" aria-label="行政区を選んで地図で見る"><option value="">行政区を選んで地図で見る…</option></select>
+</div>
+<footer>牛久市「行政区界図（市内全域）2020/4/1作成」PDFからなぞって作った目安です。境目付近は40mほどずれることがあります。正式には市民活動課（029-873-2111）へ。</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const DATA=__DATA__;
+const pal=['#e8417a','#2fa86b','#f08f2d','#b05fd3','#c9b539','#d65c8a','#8ac24f','#40a0e0'];
+const map=L.map('map',{zoomControl:true}).setView([35.985,140.17],12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+const layers={};
+const gj=L.geoJSON(DATA,{
+  style:f=>({color:'#d22',weight:1.5,fillColor:pal[f.properties.no%pal.length],fillOpacity:.18}),
+  onEachFeature:(f,l)=>{layers[f.properties.no]=l;
+    l.bindTooltip(String(f.properties.no),{permanent:true,direction:'center',className:'lbl'});}
+}).addTo(map);
+map.fitBounds(gj.getBounds());
+const sel=document.getElementById('sel');
+DATA.features.forEach(f=>{const o=document.createElement('option');o.value=f.properties.no;o.textContent=f.properties.no+'. '+f.properties.name;sel.appendChild(o);});
+sel.addEventListener('change',()=>{const l=layers[sel.value];if(!l)return;map.fitBounds(l.getBounds(),{maxZoom:16});hi(+sel.value);});
+
+// --- 判定 ---
+const kx=111320*Math.cos(35.98*Math.PI/180),ky=110950;
+function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;}
+function segD(px,py,a,b){const ax=(a[0]-px)*kx,ay=(a[1]-py)*ky,bx=(b[0]-px)*kx,by=(b[1]-py)*ky,dx=bx-ax,dy=by-ay;let t=-(ax*dx+ay*dy)/(dx*dx+dy*dy||1);t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy);}
+const ringA=r=>{let s=0;for(let i=1;i<r.length;i++)s+=r[i-1][0]*r[i][1]-r[i][0]*r[i-1][1];return Math.abs(s/2);};
+DATA.features.forEach(f=>{f.A=f.geometry.coordinates.reduce((s,p)=>s+ringA(p[0]),0);});
+function locate(lat,lng){
+  const hits=[];let near=[];
+  for(const f of DATA.features){let d=1e9,inside=false;
+    for(const p of f.geometry.coordinates){const r=p[0];if(inRing(lng,lat,r))inside=true;for(let i=1;i<r.length;i++)d=Math.min(d,segD(lng,lat,r[i-1],r[i]));}
+    if(inside)hits.push({f,d});else near.push({f,d});}
+  near.sort((a,b)=>a.d-b.d);hits.sort((a,b)=>a.f.A-b.f.A);
+  return{hit:hits[0],near:near[0]};
+}
+let cur=null,me=null,acc=null;
+function hi(no){gj.setStyle(f=>({color:'#d22',weight:f.properties.no===no?4:1.5,fillColor:pal[f.properties.no%pal.length],fillOpacity:f.properties.no===no?.45:.18}));}
+const res=document.getElementById('res'),note=document.getElementById('note'),gm=document.getElementById('gm');
+function show(lat,lng,accuracy){
+  const {hit,near}=locate(lat,lng);
+  gm.href='https://www.google.com/maps/search/?api=1&query='+lat.toFixed(6)+','+lng.toFixed(6);gm.setAttribute('aria-disabled','false');
+  note.className='';
+  const big=f=>{const p=f.properties;res.innerHTML='';res.append(p.no+'. '+p.name);const s=document.createElement('small');s.textContent=' 行政区';res.append(s);hi(p.no);};
+  const nm=f=>'「'+f.properties.no+'. '+f.properties.name+'」';
+  if(hit){big(hit.f);
+    const edge=Math.round(Math.min(hit.d,near?near.d:1e9));
+    if(accuracy&&accuracy>Math.max(edge,50)){note.className='warn';note.textContent='GPSの誤差が大きいです（約'+Math.round(accuracy)+'m）。少し待つと正確になります';}
+    else if(edge<60&&near&&near.d<80){note.className='warn';note.textContent='境目のすぐ近くです（約'+edge+'m）。となりの'+nm(near.f)+'かもしれません';}
+    else note.textContent='境目まで約'+edge+'m'+(accuracy?'・GPSの誤差 約'+Math.round(accuracy)+'m':'');
+  }else if(near&&near.d<40){big(near.f);note.className='warn';note.textContent='ちょうど境目の上あたりです。となりの区かもしれません';
+  }else{res.textContent='牛久市の外です';hi(-1);note.textContent=near&&near.d<2000?'いちばん近いのは'+nm(near.f)+'（約'+Math.round(near.d)+'m）':'';}
+}
+map.on('click',e=>{if(me){map.removeLayer(me)}me=L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);show(e.latlng.lat,e.latlng.lng);});
+let watch=null;
+document.getElementById('go').addEventListener('click',()=>{
+  if(!navigator.geolocation){note.textContent='この端末では位置情報が使えません';return;}
+  res.textContent='さがしています…';
+  if(watch!==null)navigator.geolocation.clearWatch(watch);
+  let first=true;
+  watch=navigator.geolocation.watchPosition(p=>{
+    const ll=[p.coords.latitude,p.coords.longitude];
+    if(me)map.removeLayer(me);if(acc)map.removeLayer(acc);
+    acc=L.circle(ll,{radius:p.coords.accuracy,color:'#1a73e8',weight:1,fillOpacity:.1}).addTo(map);
+    me=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);
+    if(first){map.setView(ll,16);first=false;}
+    show(ll[0],ll[1],p.coords.accuracy);
+  },err=>{res.textContent='位置がとれませんでした';note.textContent=err.code===1?'位置情報の利用を「許可」にしてください':'電波のよい場所でもう一度どうぞ';},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+});
+}
+</script>
+</body>
+</html>
