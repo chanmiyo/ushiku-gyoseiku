@@ -445,9 +445,9 @@ function rebuildB(){bcov=new Set();const st=LS.get(BK,null);
   LS.keys().forEach(k=>{if(k.indexOf('gyoseiku.track.')!==0)return;eachTrackPt(cleanTrack(LS.get(k,null)).segs,(la,lo)=>markB(la,lo,bcov));});
   for(const no of Object.keys(bCovN))delete bCovN[no];bcov.forEach(i=>{const no=B.no[i];bCovN[no]=(bCovN[no]||0)+1;});
   LS.set(BK,{v:1,n:B.no.length,c:[...bcov]});bDirty=false;DATA.features.forEach(x=>refresh(x.properties.no));drawB();}
-function addDot(i,on){const z=map.getZoom();L.circleMarker([B.ll[2*i]/1e5,B.ll[2*i+1]/1e5],{renderer:dotR,pane:'top',radius:z>=17?5:z>=16?3.5:2.5,stroke:true,color:'#fff',weight:on?1:.5,fillColor:on?'#0b6b3a':'#6b6b75',fillOpacity:on?.95:.75,interactive:false}).addTo(bldLayer);}
+function addDot(i,on){const z=map.getZoom();L.circleMarker([B.ll[2*i]/1e5,B.ll[2*i+1]/1e5],{renderer:dotR,pane:'top',radius:(z>=18?5:z>=17?3.6:z>=16?2.4:1.6)+(on?.6:0),stroke:z>=17,color:'#fff',weight:.8,fillColor:on?'#0b6b3a':'#55555f',fillOpacity:on?1:.8,interactive:false}).addTo(bldLayer);}
 function drawB(){ // 地図を大きくしたとき（ズーム15以上）だけ、家を点で見せる
-  bldLayer.clearLayers();bldShown=!!B&&map.getZoom()>=15;
+  bldLayer.clearLayers();bldShown=!!B&&map.getZoom()>=15;if(covImg)covImg.setOpacity(bldShown?.25:.7); // 家の点が出ているときは、緑のマスをうすくする
   if(!bldShown){if(map.hasLayer(bldLayer))map.removeLayer(bldLayer);return;}
   if(!map.hasLayer(bldLayer))bldLayer.addTo(map);
   const bb=map.getBounds().pad(.1),s=bb.getSouth()*1e5,n=bb.getNorth()*1e5,w=bb.getWest()*1e5,e=bb.getEast()*1e5;let c=0;
