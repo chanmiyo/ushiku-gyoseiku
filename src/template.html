@@ -76,6 +76,7 @@ h3{font-size:15px;margin:18px 0 6px}
 #toast span{flex:1}
 #toast button{border:0;background:#fff;color:#16161a;border-radius:16px;min-height:36px;padding:0 12px;font-weight:800}
 .small{font-size:13px;color:var(--sub)}
+.covimg{image-rendering:pixelated;image-rendering:crisp-edges}
 h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #res{cursor:pointer}
 #go.off{background:#1a73e8}
@@ -101,7 +102,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   <button id="list" type="button">☰ 済 0/67</button>
   <button id="spot" type="button">＋ 地点メモ</button>
 </div>
-<footer>境界は目安です（40mほどずれることがあります）<button id="info" type="button">くわしく</button></footer>
+<footer><span id="bst"></span>境界は目安です（40mほどずれることがあります）<button id="info" type="button">くわしく</button></footer>
 
 <div class="sheet" id="sheet"><div>
   <h2><span id="shT">まわった行政区</span><button class="x" data-close type="button" aria-label="とじる">×</button></h2>
@@ -138,9 +139,9 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 <div class="sheet" id="infoSheet"><div>
   <h2><span>このアプリについて</span><button class="x" data-close type="button" aria-label="とじる">×</button></h2>
   <p>牛久市「行政区界図（市内全域）2020年4月1日作成」のPDFをなぞって作った目安です。境目のあたりは40mほどずれることがあります。正式な行政区は、牛久市 市民活動課（029-873-2111）へご確認ください。</p>
-  <p><b>記録について</b><br>「記録する」を押している間、走った線が残ります。線から約150mまでを「まわった範囲」として数え、地図に濃い緑で出します。区の7割をまわると、自動で「済」になります。地図をタップして、手で「済」にすることもできます。画面を消したり、ほかのアプリに切りかえたりすると記録は止まります。車の充電につないで、ホーム画面のアイコンから開いて使ってください。</p>
+  <p><b>記録について</b><br>「記録する」を押している間、走った線が残ります。走った道のまわり約20m（スピーカーの声が届く範囲）を「まわった範囲」として数え、地図に濃い緑で出します。区の3割をまわると、自動で「済」になります（住宅地の道をひととおり走ると、だいたい3〜5割です）。<br><b>家のデータについて</b><br>最初に一度だけ、国土地理院の地図データから市内の建物の位置を読みこみます。読みこめたあとは、走った道から約35m以内（スピーカーが届く約20m＋道から家までの距離）にある建物を「前を通った家」として数え、区の建物の7割の前を通ると自動で「済」になります。地図を大きくすると、家が点で出ます（緑＝通った、灰色＝まだ）。建物には店や倉庫も入り、集合住宅も1つと数えます。地図をタップして、手で「済」にすることもできます。画面を消したり、ほかのアプリに切りかえたりすると記録は止まります。車の充電につないで、ホーム画面のアイコンから開いて使ってください。</p>
   <p><b>位置情報について</b><br>どの行政区かの判定と記録は、この携帯の中だけで行います。地図の画像はOpenStreetMapから読みこみます。</p>
-  <p><b>世帯数について</b><br>牛久市統計書の行政区別の世帯数（住民基本台帳・令和5年10月1日現在）です。刈谷・栄町・女化西は、統計書の区分から推定して当てはめています。「まわった範囲の世帯（めやす）」は、区の世帯数に、まわった面積の割合をかけた数です。田畑や林も面積に入るので、あくまで目安です。実際に声が届いた世帯の数ではありません。「つぎ」のおすすめは、近くて、まだまわっていない世帯が多い区を選んでいます。</p>
+  <p><b>世帯数について</b><br>牛久市統計書の行政区別の世帯数（住民基本台帳・令和5年10月1日現在）です。刈谷・栄町・女化西は、統計書の区分から推定して当てはめています。「まわった範囲の世帯（めやす）」は、済の区の世帯数に、まわり途中の区の分（3割に対してどこまで進んだか）を足した数です。田畑や林も面積に入るので、あくまで目安です。実際に声が届いた世帯の数ではありません。「つぎ」のおすすめは、近くて、まだまわっていない世帯が多い区を選んでいます。</p>
   <p class="small">街頭演説や車上での連呼ができる時間は、公職選挙法で午前8時から午後8時までとされています。くわしい決まりは選挙管理委員会にご確認ください。</p>
   <p class="small">版：__VER__</p>
 </div></div>
@@ -151,7 +152,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 <script>
 {
 const DATA=__DATA__;
-const CELLS=__CELLS__; // 約125mのマス目 [行,列,区の番号,…]
+const CELLS=__CELLS__; // 約30mのマス目。r=[行,はじまりの列,長さ,区の番号,…]
 const TILE='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const $=id=>document.getElementById(id);
 const el=(t,p={},...c)=>{const e=document.createElement(t);for(const k in p){if(k==='on'){for(const ev in p.on)e.addEventListener(ev,p.on[ev]);}else if(k==='cls')e.className=p[k];else if(k==='text')e.textContent=p[k];else e.setAttribute(k,p[k]);}c.forEach(x=>e.append(x));return e;};
@@ -172,18 +173,28 @@ const okSeg=s=>!!s&&Number.isFinite(s.t0)&&Array.isArray(s.p)&&s.p.every(q=>Arra
 const okLL=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&a>30&&a<46&&b>128&&b<146;
 const cleanTrack=t=>({v:1,segs:(t&&Array.isArray(t.segs)?t.segs:[]).filter(okSeg)});
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const CY=960,CX=640,cellNo=new Map(),cellTot={},covN={};
-for(let i=0;i<CELLS.c.length;i+=3){const no=CELLS.c[i+2];cellNo.set(CELLS.c[i]*CELLS.w+CELLS.c[i+1],no);cellTot[no]=(cellTot[no]||0)+1;}
-const covOf=no=>(covN[no]||0)/(cellTot[no]||1);
-const pctOf=no=>Math.max(1,Math.round(100*covOf(no)));
-const estH=()=>DATA.features.reduce((s,f)=>{const no=f.properties.no;return s+(f.properties.h||0)*(isDone(no)?1:covOf(no));},0);
+const CY=3840,CX=2560,NCELL=CELLS.w*CELLS.h,cellArr=new Uint8Array(NCELL),cellTot={},covN={};
+for(let i=0;i<CELLS.r.length;i+=4){const no=CELLS.r[i+3],k0=CELLS.r[i]*CELLS.w+CELLS.r[i+1];for(let j=0;j<CELLS.r[i+2];j++)cellArr[k0+j]=no;cellTot[no]=(cellTot[no]||0)+CELLS.r[i+2];}
+const cellNo={get:k=>cellArr[k]||undefined,has:k=>k>=0&&k<NCELL&&cellArr[k]>0};
+const REACH=20,DONE_AT=0.3; // スピーカーが届く距離(m)と、自動で済にする割合
+// まわったマスの記録（1マス1ビット）
+const mkBits=()=>{const a=new Uint8Array(Math.ceil(NCELL/8));return{a,has:k=>!!(a[k>>3]&(1<<(k&7))),add:k=>{a[k>>3]|=1<<(k&7);},forEach(fn){for(let k=0;k<NCELL;k++)if(a[k>>3]&(1<<(k&7)))fn(k);}};};
+const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s);};
+const unb64=(s,a)=>{try{const bin=atob(s);if(bin.length!==a.length)return false;for(let i=0;i<bin.length;i++)a[i]|=bin.charCodeAt(i);return true;}catch(e){return false;}};
+let B=null;const bTot={},bCovN={},DONE_B=0.7; // B＝建物のデータ（読みこめたら入る）。建物で数えられる区は「7割」、面積で数える区は「3割」で済
+const useB=no=>!!B&&bTot[no]>=5;
+const covOf=no=>useB(no)?(bCovN[no]||0)/bTot[no]:(covN[no]||0)/(cellTot[no]||1);
+const thr=no=>useB(no)?DONE_B:DONE_AT;
+const pctOf=no=>{const c=covOf(no);return c>0?Math.max(1,Math.round(100*c)):0;};
+const progOf=no=>isDone(no)?1:Math.min(1,covOf(no)/thr(no)); // 済までの進み具合（0〜1）
+const estH=()=>DATA.features.reduce((s,f)=>s+(f.properties.h||0)*progOf(f.properties.no),0);
 
 // ---------- 保存（この端末の中だけ） ----------
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},
           set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}},
           keys(){const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('gyoseiku.')===0)a.push(k);}}catch(e){}return a;},
           del(k){try{localStorage.removeItem(k);}catch(e){}}};
-const VK='gyoseiku.visits.v1',CK='gyoseiku.cover.v1',SK='gyoseiku.spots.v1',PK='gyoseiku.prefs.v1',TK=d=>'gyoseiku.track.'+d;
+const VK='gyoseiku.visits.v1',CK='gyoseiku.cover.v2',BK='gyoseiku.bcov.v1',SK='gyoseiku.spots.v1',PK='gyoseiku.prefs.v1',TK=d=>'gyoseiku.track.'+d;
 let visits=LS.get(VK,{v:1,dataVer:'2020-04-01',visits:{}});
 if(!visits||typeof visits.visits!=='object'||!visits.visits)visits={v:1,dataVer:'2020-04-01',visits:{}};
 for(const k of Object.keys(visits.visits)){const v=visits.visits[k];if(!(k in FEAT)||!v||!okT(v.t))delete visits.visits[k];}
@@ -194,6 +205,7 @@ let tDay=dayKey(),track=cleanTrack(LS.get(TK(tDay),null));
 const savePrefs=()=>LS.set(PK,prefs);
 // 14日より古い「走った線」は消す（済の記録は消さない）
 {const lim=Date.now()-14*864e5;LS.keys().forEach(k=>{if(k.indexOf('gyoseiku.track.')===0){const t=Date.parse(k.slice(15)+'T00:00:00');if(t&&t<lim)LS.del(k);}});}
+LS.del('gyoseiku.cover.v1'); // 前の版（約125mのマス）の記録は使わない。走った線から作り直す
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 
 const isDone=no=>{const v=visits.visits[no];return !!v&&!v.off;};
@@ -207,7 +219,7 @@ let cur=null;
 const styleOf=no=>{const d=isDone(no),c=no===cur;let fc='#777',fo=.05;
   if(d){fc='#12804a';fo=.3;}else if(prefs.heat){const h=HH(no);fc='#c2185b';fo=h>=hRank.hi?.45:h>=hRank.lo?.22:.06;}
   return{color:c?'#111':d?'#0b6b3a':'#c2185b',weight:c?4:d?2.5:1.2,fillColor:fc,fillOpacity:fo};};
-const lblEl=no=>{const s=el('span');s.append(el('span',{text:String(no)}));if(isDone(no))s.append(el('span',{cls:'ck',text:'✓'}));else if(covN[no])s.append(el('span',{cls:'pc',text:' '+pctOf(no)+'%'}));s.append(el('span',{cls:'nm',text:' '+FEAT[no].properties.name}));return s;};
+const lblEl=no=>{const s=el('span');s.append(el('span',{text:String(no)}));if(isDone(no))s.append(el('span',{cls:'ck',text:'✓'}));else if(covOf(no)>0)s.append(el('span',{cls:'pc',text:' '+pctOf(no)+'%'}));s.append(el('span',{cls:'nm',text:' '+FEAT[no].properties.name}));return s;};
 const layers={};
 const gj=L.geoJSON(DATA,{style:f=>styleOf(f.properties.no),onEachFeature:(f,l)=>{layers[f.properties.no]=l;l.bindTooltip(lblEl(f.properties.no),{permanent:true,direction:'center',className:'lbl',interactive:false});}}).addTo(map);
 map.fitBounds(gj.getBounds(),{animate:false}); // アニメ中に現在地へ寄せる命令が来ると無視されるので、アニメなし
@@ -244,28 +256,35 @@ function judge(lat,lng){const r=locate(lat,lng);
   return{no:null,near:r.near,hole:r.hole};}
 // --- 判定ここまで ---
 
-// ---------- まわった範囲（走った線から約150m） ----------
-const REACH=150,DONE_AT=0.7;
-let cover=new Set(),covDirty=false;
-map.createPane('top');map.getPane('top').style.zIndex=460; // 現在地・走った線・メモの印は、緑のマスより上
+// ---------- まわった範囲（走った線から約20m） ----------
+let cover=mkBits(),covDirty=false;
+map.createPane('top');map.getPane('top').style.zIndex=460; // 現在地・走った線・メモの印は、緑より上
 map.createPane('cov');map.getPane('cov').style.zIndex=450;map.getPane('cov').style.pointerEvents='none'; // 区の塗りより上、ラベルより下
-const cvR=L.canvas({padding:.3,pane:'cov'}),covLayer=L.layerGroup().addTo(map);
+// まわったマスは、1マス1ピクセルの小さな絵にして地図に重ねる
+const covCv=document.createElement('canvas');covCv.width=CELLS.w;covCv.height=CELLS.h;const covG=covCv.getContext('2d');
+const covB=[[CELLS.y0/CY,CELLS.x0/CX],[(CELLS.y0+CELLS.h)/CY,(CELLS.x0+CELLS.w)/CX]];
+let covImg=null,covT=0;
+function covFlush(){covT=0;const u=covCv.toDataURL();if(covImg)covImg.setUrl(u);else covImg=L.imageOverlay(u,covB,{pane:'cov',opacity:.7,interactive:false,className:'covimg'}).addTo(map);}
 const cellYX=k=>[Math.floor(k/CELLS.w)+CELLS.y0,k%CELLS.w+CELLS.x0];
-function addRect(k){const c=cellYX(k);L.rectangle([[c[0]/CY,c[1]/CX],[(c[0]+1)/CY,(c[1]+1)/CX]],{renderer:cvR,pane:'cov',stroke:false,fillColor:'#12804a',fillOpacity:.62,interactive:false}).addTo(covLayer);}
+function addRect(k){covG.fillStyle='#0b6b3a';covG.fillRect(k%CELLS.w,CELLS.h-1-Math.floor(k/CELLS.w),1,1);if(!covT)covT=setTimeout(covFlush,1200);}
 function markAt(lat,lng,set){ // この地点から REACH m 以内のマスを set に足し、新しく足したものを返す
   const iy=Math.floor(lat*CY)-CELLS.y0,ix=Math.floor(lng*CX)-CELLS.x0,ch=[];
-  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const y=iy+dy,x=ix+dx;if(x<0||x>=CELLS.w||y<0)continue;const k=y*CELLS.w+x;if(set.has(k)||!cellNo.has(k))continue;
-    if(dist([lat,lng],[(y+CELLS.y0+.5)/CY,(x+CELLS.x0+.5)/CX])>REACH)continue;set.add(k);ch.push(k);}
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const y=iy+dy,x=ix+dx;if(x<0||x>=CELLS.w||y<0||y>=CELLS.h)continue;const k=y*CELLS.w+x;if(!cellArr[k]||set.has(k))continue;
+    if(dist([lat,lng],[(y+CELLS.y0+.5)/CY,(x+CELLS.x0+.5)/CX])>REACH+12)continue;set.add(k);ch.push(k);} // ＋12mはマスの半分
   return ch;}
-function rebuildCover(){cover=new Set();const st=LS.get(CK,null);
-  if(st&&Array.isArray(st.c))st.c.forEach(k=>{if(Number.isInteger(k)&&cellNo.has(k))cover.add(k);});
-  LS.keys().forEach(k=>{if(k.indexOf('gyoseiku.track.')!==0)return;cleanTrack(LS.get(k,null)).segs.forEach(s=>s.p.forEach(q=>markAt(q[0]/1e5,q[1]/1e5,cover)));});
-  for(const no of Object.keys(covN))delete covN[no];cover.forEach(k=>{const no=cellNo.get(k);covN[no]=(covN[no]||0)+1;});
-  covLayer.clearLayers();cover.forEach(addRect);DATA.features.forEach(x=>refresh(x.properties.no));LS.set(CK,{v:1,c:[...cover]});covDirty=false;}
+function saveCover(){LS.set(CK,{v:2,b:b64(cover.a)});covDirty=false;}
+function rebuildCover(){cover=mkBits();const st=LS.get(CK,null);
+  if(st&&st.v===2&&typeof st.b==='string')unb64(st.b,cover.a);
+  for(let k=0;k<NCELL;k++)if(!cellArr[k]&&cover.has(k))cover.a[k>>3]&=~(1<<(k&7)); // 区の外のマスは捨てる
+  LS.keys().forEach(k=>{if(k.indexOf('gyoseiku.track.')!==0)return;cleanTrack(LS.get(k,null)).segs.forEach(s=>{let pv=null;s.p.forEach(q=>{const c=[q[0]/1e5,q[1]/1e5];
+    if(pv){const n=Math.ceil(dist(pv,c)/15);for(let i=1;i<n;i++)markAt(pv[0]+(c[0]-pv[0])*i/n,pv[1]+(c[1]-pv[1])*i/n,cover);} // 点と点のあいだ（25mおき）もうめる
+    markAt(c[0],c[1],cover);pv=c;});});});
+  for(const no of Object.keys(covN))delete covN[no];cover.forEach(k=>{const no=cellArr[k];covN[no]=(covN[no]||0)+1;});
+  covG.clearRect(0,0,CELLS.w,CELLS.h);cover.forEach(addRect);DATA.features.forEach(x=>refresh(x.properties.no));saveCover();if(B)rebuildB();}
 rebuildCover();
-// 前の版では「区に入っただけ」で自動の済がついていた。7割に届いていない自動の済は、いちど外す（手でつけた済はそのまま）
-if(!prefs.mig2){let ch=false;for(const no of Object.keys(visits.visits)){const v=visits.visits[no];if(v&&!v.off&&(v.by==='auto'||v.by==='edge')&&covOf(no)<DONE_AT){delete visits.visits[no];ch=true;}}
-  if(ch){LS.set(VK,visits);DATA.features.forEach(x=>refresh(x.properties.no));count();}prefs.mig2=1;savePrefs();}
+// 前の版の決まりでついた自動の済のうち、いまの基準（3割）に届いていないものは、いちど外す（手でつけた済はそのまま）
+if(!prefs.mig3){let ch=false;for(const no of Object.keys(visits.visits)){const v=visits.visits[no];if(v&&!v.off&&(v.by==='auto'||v.by==='edge')&&covOf(no)<DONE_AT){delete visits.visits[no];ch=true;}}
+  if(ch){LS.set(VK,visits);DATA.features.forEach(x=>refresh(x.properties.no));count();}prefs.mig3=1;savePrefs();}
 
 // ---------- 済のつけ外し ----------
 function setDone(no,on,by){visits.visits[no]=on?{t:Date.now(),by}:{t:Date.now(),off:true};
@@ -282,7 +301,7 @@ function paintHere(){
   h.classList.remove('warn');r.className='';
   if(j.no==null){r.textContent=j.hole?'龍ケ崎市の飛び地です':'牛久市の外です';n.textContent=j.hole?'女化神社のあたり。まわりは「42. 女化」です':j.near&&j.near.d<3000?'いちばん近いのは「'+label(j.near.f.properties.no)+'」（約'+Math.round(j.near.d)+'m）':'';return;}
   r.textContent='';r.append(el('span',{cls:'no',text:j.no+'. '}),FEAT[j.no].properties.name+((hereAcc||0)>100?' あたり':''));
-  if(isDone(j.no))r.append(el('span',{cls:'ok',text:'✓済'}));else if(covN[j.no])r.append(el('span',{cls:'ok',text:pctOf(j.no)+'%'}));
+  if(isDone(j.no))r.append(el('span',{cls:'ok',text:'✓済'}));else if(covOf(j.no)>0)r.append(el('span',{cls:'ok',text:pctOf(j.no)+'%'}));
   const acc=hereAcc||0,edge=Math.round(j.edge);
   if(acc>100){h.classList.add('warn');n.textContent='位置があいまいです（誤差 約'+Math.round(acc)+'m）。少し待つと正確になります';}
   else if(j.gap){h.classList.add('warn');n.textContent='ちょうど境目の上あたりです。となりの区かもしれません';}
@@ -350,7 +369,8 @@ function newDay(){saveTrack(true);tDay=dayKey();track=cleanTrack(LS.get(TK(tDay)
 function saveTrack(force){if(!dirty&&!force)return;if(force||dirty>=10||Date.now()-lastSave>30000){
   if(!LS.set(TK(tDay),track)){ // 容量がいっぱい → 古い日の線から消す
     const ks=LS.keys().filter(k=>k.indexOf('gyoseiku.track.')===0&&k!==TK(tDay)).sort();if(ks.length){LS.del(ks[0]);LS.set(TK(tDay),track);}}
-  if(covDirty){LS.set(CK,{v:1,c:[...cover]});covDirty=false;}
+  if(covDirty)saveCover();
+  if(B&&bDirty&&(force||Date.now()-lastBS>60000)){LS.set(BK,{v:1,n:B.no.length,c:[...bcov]});bDirty=false;lastBS=Date.now();}
   dirty=0;lastSave=Date.now();}}
 let lineLayers=[];
 const lineOpt={pane:'top',color:'#0b57d0',weight:5,opacity:.85,interactive:false};
@@ -372,12 +392,90 @@ function autoDone(nos,by,msg){
 function record(lat,lng,acc,j){
   if(acc>40)return;               // あいまいな測位は記録に使わない
   addPt(lat,lng);
-  const ch=markAt(lat,lng,cover);if(!ch.length)return;
-  covDirty=true;const nos=new Set();ch.forEach(k=>{const no=cellNo.get(k);covN[no]=(covN[no]||0)+1;nos.add(no);addRect(k);});
-  nos.forEach(no=>{refresh(no);if(!isDone(no)&&covOf(no)>=DONE_AT)autoDone([no],'auto',label(no)+' を済にしました（7割をまわりました）');});
+  const nos=new Set();
+  const ch=markAt(lat,lng,cover);if(ch.length){covDirty=true;ch.forEach(k=>{const no=cellNo.get(k);covN[no]=(covN[no]||0)+1;nos.add(no);addRect(k);});}
+  if(B){const nb=markB(lat,lng,bcov);if(nb.length){bDirty=true;nb.forEach(i=>{const no=B.no[i];bCovN[no]=(bCovN[no]||0)+1;nos.add(no);});if(bldShown)nb.forEach(i=>addDot(i,true));}}
+  if(!nos.size)return;
+  nos.forEach(no=>{refresh(no);if(!isDone(no)&&covOf(no)>=thr(no))autoDone([no],'auto',label(no)+' を済にしました（'+Math.round(thr(no)*10)+'割をまわりました）');});
   if(hereNo!=null&&nos.has(hereNo)&&hereJ&&lastFix)paintHere();
 }
 drawTrack();
+
+// ---------- 家（建物）のデータ：国土地理院ベクトルタイルから、最初に一度だけ読みこむ ----------
+const BZ=16,RB=35,BLD_URL=(LS.get('gyoseiku.dev',{})||{}).bld||'https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/{z}/{x}/{y}.pbf';
+let bcov=new Set(),bHash=new Map(),bDirty=false,lastBS=0,bldShown=false;
+const dotR=L.canvas({padding:.3,pane:'top'}),bldLayer=L.layerGroup();
+const idb={open(){return new Promise((res,rej)=>{const r=indexedDB.open('gyoseiku',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});},
+  async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
+  async set(k,v){const d=await this.open();return new Promise((res,rej)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}};
+// ベクトルタイル（pbf）から、指定レイヤの面（建物）の [中心x, 中心y, 面積] を取り出す。値はタイルの幅を1とした割合
+function mvtPolys(buf,layerName){const u=new Uint8Array(buf);let p=0;const out=[],td=new TextDecoder();
+  const vi=()=>{let r=0,s=0,b;do{b=u[p++];r+=(b&127)*Math.pow(2,s);s+=7;}while(b&128);return r;};
+  const zz=v=>(v>>>1)^-(v&1);
+  const skip=w=>{if(w===0)vi();else if(w===2){const l=vi();p+=l;}else if(w===5)p+=4;else if(w===1)p+=8;else throw new Error('pbf');};
+  while(p<u.length){const t=vi(),f=t>>>3,w=t&7;if(!(f===3&&w===2)){skip(w);continue;}
+    const end=vi()+p;let name='',ext=4096;const feats=[];
+    while(p<end){const t2=vi(),f2=t2>>>3,w2=t2&7;
+      if(f2===1&&w2===2){const l=vi();name=td.decode(u.subarray(p,p+l));p+=l;}
+      else if(f2===2&&w2===2){const l=vi();feats.push([p,p+l]);p+=l;}
+      else if(f2===5&&w2===0)ext=vi();else skip(w2);}
+    if(name===layerName)for(const fe of feats){p=fe[0];let type=0,g=null;
+      while(p<fe[1]){const t3=vi(),f3=t3>>>3,w3=t3&7;if(f3===3&&w3===0)type=vi();else if(f3===4&&w3===2){const l=vi();g=[p,p+l];p+=l;}else skip(w3);}
+      if(type!==3||!g)continue;p=g[0];let x=0,y=0,sx=0,sy=0,n=0,ar=0,px=0,py=0,x0=0,y0=0,started=false,closed=false;
+      while(p<g[1]&&!closed){const c=vi(),id=c&7,cnt=c>>>3;
+        if(id===1){if(started)break;for(let i=0;i<cnt;i++){x+=zz(vi());y+=zz(vi());}x0=px=x;y0=py=y;sx=x;sy=y;n=1;started=true;}
+        else if(id===2){for(let i=0;i<cnt;i++){x+=zz(vi());y+=zz(vi());ar+=px*y-x*py;px=x;py=y;sx+=x;sy+=y;n++;}}
+        else if(id===7){ar+=px*y0-x0*py;closed=true;}else break;}
+      if(n>=3)out.push([sx/n/ext,sy/n/ext,Math.abs(ar/2)/(ext*ext)]);}
+    p=end;}
+  return out;}
+function markB(lat,lng,set){const ch=[],by=Math.floor(lat*2400),bx=Math.floor(lng*1600);
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=bHash.get((by+dy)+'/'+(bx+dx));if(!a)continue;
+    for(const i of a){if(set.has(i))continue;if(dist([lat,lng],[B.ll[2*i]/1e5,B.ll[2*i+1]/1e5])<=RB){set.add(i);ch.push(i);}}}
+  return ch;}
+function eachTrackPt(segs,fn){segs.forEach(s=>{let pv=null;s.p.forEach(q=>{const c=[q[0]/1e5,q[1]/1e5];
+  if(pv){const n=Math.ceil(dist(pv,c)/15);if(n<40)for(let i=1;i<n;i++)fn(pv[0]+(c[0]-pv[0])*i/n,pv[1]+(c[1]-pv[1])*i/n);} // 点と点のあいだもうめる
+  fn(c[0],c[1]);pv=c;});});}
+function rebuildB(){bcov=new Set();const st=LS.get(BK,null);
+  if(st&&st.n===B.no.length&&Array.isArray(st.c))st.c.forEach(i=>{if(Number.isInteger(i)&&i>=0&&i<B.no.length)bcov.add(i);});
+  LS.keys().forEach(k=>{if(k.indexOf('gyoseiku.track.')!==0)return;eachTrackPt(cleanTrack(LS.get(k,null)).segs,(la,lo)=>markB(la,lo,bcov));});
+  for(const no of Object.keys(bCovN))delete bCovN[no];bcov.forEach(i=>{const no=B.no[i];bCovN[no]=(bCovN[no]||0)+1;});
+  LS.set(BK,{v:1,n:B.no.length,c:[...bcov]});bDirty=false;DATA.features.forEach(x=>refresh(x.properties.no));drawB();}
+function addDot(i,on){const z=map.getZoom();L.circleMarker([B.ll[2*i]/1e5,B.ll[2*i+1]/1e5],{renderer:dotR,pane:'top',radius:z>=17?5:z>=16?3.5:2.5,stroke:true,color:'#fff',weight:on?1:.5,fillColor:on?'#0b6b3a':'#6b6b75',fillOpacity:on?.95:.75,interactive:false}).addTo(bldLayer);}
+function drawB(){ // 地図を大きくしたとき（ズーム15以上）だけ、家を点で見せる
+  bldLayer.clearLayers();bldShown=!!B&&map.getZoom()>=15;
+  if(!bldShown){if(map.hasLayer(bldLayer))map.removeLayer(bldLayer);return;}
+  if(!map.hasLayer(bldLayer))bldLayer.addTo(map);
+  const bb=map.getBounds().pad(.1),s=bb.getSouth()*1e5,n=bb.getNorth()*1e5,w=bb.getWest()*1e5,e=bb.getEast()*1e5;let c=0;
+  for(let i=0;i<B.no.length&&c<5000;i++){const la=B.ll[2*i],lo=B.ll[2*i+1];if(la<s||la>n||lo<w||lo>e)continue;addDot(i,bcov.has(i));c++;}}
+map.on('moveend',drawB);
+function useBuildings(st){B=st;for(const no of Object.keys(bTot))delete bTot[no];bHash=new Map();
+  for(let i=0;i<B.no.length;i++){const no=B.no[i];bTot[no]=(bTot[no]||0)+1;const k=Math.floor(B.ll[2*i]/1e5*2400)+'/'+Math.floor(B.ll[2*i+1]/1e5*1600);const a=bHash.get(k);if(a)a.push(i);else bHash.set(k,[i]);}
+  rebuildB();count();updNext();if(hereJ&&lastFix)paintHere();if($('sheet').classList.contains('open'))renderList();}
+async function loadBuildings(){
+  try{const st=await idb.get('bld.v1');if(st&&st.ll&&st.no&&st.no.length>=1000){useBuildings(st);return;}}catch(e){}
+  if(navigator.onLine===false)return;
+  const N=Math.pow(2,BZ),tiles=new Set();
+  for(let i=0;i<CELLS.r.length;i+=4){const lat=(CELLS.r[i]+CELLS.y0+.5)/CY,ty=Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*N);
+    for(let dx=0;dx<=CELLS.r[i+2];dx+=4){const lng=(CELLS.r[i+1]+Math.min(dx,CELLS.r[i+2]-1)+CELLS.x0+.5)/CX;tiles.add(Math.floor((lng+180)/360*N)+'/'+ty);}}
+  const list=[...tiles],total=list.length,ll=[],nos=[],tileM=40075016.686*Math.cos(35.98*Math.PI/180)/N;let done=0,fail=0;
+  const work=async()=>{while(list.length){const k=list.pop().split('/'),tx=+k[0],ty=+k[1];
+    try{const r=await fetch(BLD_URL.replace('{z}',BZ).replace('{x}',tx).replace('{y}',ty));
+      if(r.status!==404){if(!r.ok)throw new Error('http');let buf=await r.arrayBuffer();
+        if(buf.byteLength>2){const h=new Uint8Array(buf,0,2);if(h[0]===0x1f&&h[1]===0x8b)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+          for(const b of mvtPolys(buf,'BldA')){if(b[0]<0||b[0]>=1||b[1]<0||b[1]>=1||b[2]*tileM*tileM<20)continue; // タイルの外にはみ出た分と、20㎡より小さい物置は数えない
+            const lng=(tx+b[0])/N*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(ty+b[1])/N)))*180/Math.PI,j=judge(lat,lng);if(j.no==null)continue;
+            ll.push(Math.round(lat*1e5),Math.round(lng*1e5));nos.push(j.no);}}}
+    }catch(e){fail++;}
+    done++;if(done%5===0||done===total)$('bst').textContent='家のデータを読みこみ中 '+done+'/'+total+'　';}};
+  await Promise.all([0,1,2,3].map(work));
+  $('bst').textContent='';
+  if(fail>total*0.1||nos.length<1000)return; // うまく読めなかったら、面積で数える方式のまま。次に開いたときにもう一度ためす
+  const st={v:1,at:Date.now(),ll:new Int32Array(ll),no:new Uint8Array(nos)};try{await idb.set('bld.v1',st);}catch(e){}
+  useBuildings(st);toast('家のデータを読みこみました（建物 '+fmt(nos.length)+'）。前を通った家を数えます');}
+function todayB(){const pts=[],set=new Set();track.segs.forEach(s=>s.p.forEach(q=>pts.push([q[0]/1e5,q[1]/1e5])));if(pts.length<2)return set;
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));const tot=cum[cum.length-1];
+  pts.forEach((p,i)=>{if(tot>900&&(cum[i]<300||tot-cum[i]<300))return;markB(p[0],p[1],set);});return set;}
 
 // ---------- 地図タップ → 吹き出し ----------
 let tapM=null;
@@ -386,7 +484,7 @@ function popFor(lat,lng){
   if(j.no==null){box.append(el('b',{text:j.hole?'龍ケ崎市の飛び地です':'牛久市の外です'}));}
   else{const no=j.no,v=visits.visits[no],d=isDone(no);
     box.append(el('b',{text:label(no)}));
-    box.append(el('div',{cls:'st',text:(d?('✓済　'+md(v.t)+' '+hm(v.t)+(v.by==='auto'||v.by==='edge'?'（自動）':'')):(covN[no]?'まわった範囲 約'+pctOf(no)+'%':'まだ まわっていません'))+(HH(no)?'・約'+fmt(HH(no))+'世帯':'')}));
+    box.append(el('div',{cls:'st',text:(d?('✓済　'+md(v.t)+' '+hm(v.t)+(v.by==='auto'||v.by==='edge'?'（自動）':'')):(covOf(no)>0?(useB(no)?'前を通った家 約':'まわった範囲 約')+pctOf(no)+'%':'まだ まわっていません'))+(HH(no)?'・約'+fmt(HH(no))+'世帯':'')}));
     box.append(el('button',{type:'button',cls:d?'':'pri',text:d?'済をはずす':'✓ 済にする',on:{click:()=>{setDone(no,!d,'manual');map.closePopup();}}}));
   }
   box.append(el('button',{type:'button',text:'＋ ここに地点メモ',on:{click:()=>{map.closePopup();openSpot(lat,lng,j.no,false);}}}));
@@ -429,14 +527,14 @@ function openSheet(id){closeSheets();$(id).classList.add('open');}
 function closeSheets(){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'));}
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets();}));
 // 行き先えらび：近くて、まだまわっていない世帯が多い区ほど点数が高い（点数＝のこりの世帯数÷（直線距離km＋0.3）の2乗）
-function scoreOf(no){const h=(HH(no)||hRank.lo)*(1-covOf(no));if(!me)return{s:h,km:null};const p=me.getLatLng(),km=dist([p.lat,p.lng],FEAT[no].properties.c)/1000;return{s:h/Math.pow(km+0.3,2),km};}
+function scoreOf(no){const h=(HH(no)||hRank.lo)*(1-progOf(no));if(!me)return{s:h,km:null};const p=me.getLatLng(),km=dist([p.lat,p.lng],FEAT[no].properties.c)/1000;return{s:h/Math.pow(km+0.3,2),km};}
 function restRanked(){return DATA.features.map(f=>f.properties.no).filter(no=>!isDone(no)).map(no=>Object.assign({no},scoreOf(no))).sort((a,b)=>b.s-a.s);}
 const kmTxt=km=>km<1?Math.round(km*100)*10+'m':km.toFixed(1)+'km';
 function goTo(no){closeSheets();follow=false;lastTouch=Date.now();goBtn();map.fitBounds(layers[no].getBounds(),{maxZoom:16,animate:false});const ll=L.latLng(FEAT[no].properties.c);L.popup({maxWidth:260,autoPanPaddingTopLeft:[8,12]}).setLatLng(ll).setContent(popFor(ll.lat,ll.lng)).openOn(map);}
 let nextShown=false,nextNo=null,nextT=0;
 function updNext(){const b=$('next');nextT=Date.now();nextShown=false;b.style.display='none';if(!me||!hereJ)return;
   b.textContent='';
-  if(hereNo!=null&&!isDone(hereNo)){nextNo=hereNo;b.append(covN[hereNo]?'いまここ：'+pctOf(hereNo)+'%まわった':'いまここ：まだ',el('small',{text:(HH(hereNo)?'約'+fmt(HH(hereNo))+'世帯・':'')+'7割で済になります'}));}
+  if(hereNo!=null&&!isDone(hereNo)){nextNo=hereNo;b.append(covOf(hereNo)>0?'いまここ：'+pctOf(hereNo)+'%まわった':'いまここ：まだ',el('small',{text:(HH(hereNo)?'約'+fmt(HH(hereNo))+'世帯・':'')+Math.round(thr(hereNo)*10)+'割で済になります'}));}
   else{const r=restRanked()[0];if(!r)return;nextNo=r.no;b.append('つぎ：'+label(r.no),el('small',{text:(HH(r.no)?'約'+fmt(HH(r.no))+'世帯・':'')+'直線で約'+kmTxt(r.km)}));}
   b.style.display='block';nextShown=true;}
 L.DomEvent.disableClickPropagation($('next'));
@@ -449,7 +547,7 @@ function renderList(){
   const rows=$('rows');rows.textContent='';
   const row=(no,right)=>{const b=el('button',{type:'button',on:{click:()=>goTo(no)}});b.append(el('span',{cls:'ck',text:isDone(no)?'✓':'　'}),el('span',{text:label(no)}),el('span',{cls:'t',text:right}));rows.append(b);};
   const hTxt=no=>HH(no)?'約'+fmt(HH(no))+'世帯':'';
-  if(filt==='todo'){const rs=restRanked();if(!rs.length)rows.append(el('div',{cls:'small',text:'ぜんぶ まわりました！'}));rs.forEach(r=>row(r.no,(covN[r.no]?pctOf(r.no)+'%・':'')+hTxt(r.no)+(r.km!=null?'・'+kmTxt(r.km):'')));}
+  if(filt==='todo'){const rs=restRanked();if(!rs.length)rows.append(el('div',{cls:'small',text:'ぜんぶ まわりました！'}));rs.forEach(r=>row(r.no,(covOf(r.no)>0?pctOf(r.no)+'%・':'')+hTxt(r.no)+(r.km!=null?'・'+kmTxt(r.km):'')));}
   else if(filt==='done'){const ds=DATA.features.map(f=>f.properties.no).filter(isDone).sort((a,b)=>visits.visits[b].t-visits.visits[a].t);if(!ds.length)rows.append(el('div',{cls:'small',text:'まだありません'}));ds.forEach(no=>row(no,md(visits.visits[no].t)+' '+hm(visits.visits[no].t)));}
   else DATA.features.forEach(f=>row(f.properties.no,hTxt(f.properties.no)));
   const sr=$('spRows');sr.textContent='';
@@ -493,7 +591,7 @@ function reportCanvas(){
   const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const F=(px,b)=>(b?'800 ':'500 ')+px+'px -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif';
   const dk=dayKey(),d=new Date(),wd='日月火水木金土'[d.getDay()];
-  const tc=todayCells(),tn={};tc.forEach(k=>{const no=cellNo.get(k);tn[no]=(tn[no]||0)+1;});
+  const tc=todayCells(),tb=B?todayB():null,tn={};if(tb)tb.forEach(i=>{const no=B.no[i];tn[no]=(tn[no]||0)+1;});else tc.forEach(k=>{const no=cellNo.get(k);tn[no]=(tn[no]||0)+1;});
   const tv=Object.keys(tn).map(Number).sort((a,b)=>tn[b]-tn[a]);
   const ts=spots.spots.filter(s=>dayKey(new Date(s.t))===dk);
   const n=doneCount(),pct=Math.round(100*estH()/HTOTAL),km=kmToday();
@@ -519,22 +617,24 @@ function reportCanvas(){
   const fs=DATA.features.slice().sort((x,y)=>y.A-x.A);
   fs.forEach(f=>{path(f);g.fillStyle=isDone(f.properties.no)?'#cfe9da':'#dcdce2';g.fill('evenodd');});
   const cell=(k,c)=>{const q=cellYX(k),x=X(q[1]/CX),y=Y((q[0]+1)/CY);g.fillStyle=c;g.fillRect(x,y,X((q[1]+1)/CX)-x+.6,Y(q[0]/CY)-y+.6);};
-  cover.forEach(k=>{if(!tc.has(k))cell(k,'#5fb388');});tc.forEach(k=>cell(k,'#12804a'));
+  if(B){const dot=(i,c,r)=>{g.fillStyle=c;g.beginPath();g.arc(X(B.ll[2*i+1]/1e5),Y(B.ll[2*i]/1e5),r,0,7);g.fill();};
+    for(let i=0;i<B.no.length;i++)if(!bcov.has(i))dot(i,'#a9a9b4',1.3);bcov.forEach(i=>{if(!tb.has(i))dot(i,'#3fa06c',1.7);});tb.forEach(i=>dot(i,'#0b6b3a',1.9));}
+  else{cover.forEach(k=>{if(!tc.has(k))cell(k,'#5fb388');});tc.forEach(k=>cell(k,'#12804a'));}
   fs.forEach(f=>{path(f);g.strokeStyle='#fff';g.lineWidth=2;g.stroke();});
   ts.forEach(sp=>{g.beginPath();g.arc(X(sp.lng),Y(sp.lat),10,0,7);g.fillStyle=KC[sp.kind]||'#555';g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();});
   // 凡例
   let lx=48;const lg=(c,tx,dot)=>{g.fillStyle=c;if(dot){g.beginPath();g.arc(lx+13,1066,11,0,7);g.fill();}else g.fillRect(lx,1052,28,28);g.fillStyle='#4a4a50';g.font=F(26,0);g.fillText(tx,lx+38,1067);lx+=38+g.measureText(tx).width+30;};
-  lg('#12804a','きょう');lg('#5fb388','前に');lg('#cfe9da','済の区');lg('#dcdce2','まだ');if(kc['演説'])lg(KC['演説'],'演説',1);if(kc['あいさつ'])lg(KC['あいさつ'],'あいさつ',1);
+  if(B){lg('#0b6b3a','きょう通った家',1);lg('#3fa06c','前に通った家',1);lg('#a9a9b4','まだの家',1);lg('#cfe9da','済の区');}else{lg('#12804a','きょう');lg('#5fb388','前に');lg('#cfe9da','済の区');lg('#dcdce2','まだ');if(kc['演説'])lg(KC['演説'],'演説',1);if(kc['あいさつ'])lg(KC['あいさつ'],'あいさつ',1);}
   g.fillStyle='#16161a';g.font=F(30,1);g.fillText(tv.length?'きょう まわった区':'きょうは まだ記録がありません',48,1122);
   const maxW=W-96,fit=(txt,lines)=>{const out=[];let ln='';for(const ch of txt){if(g.measureText(ln+ch).width>maxW){out.push(ln);ln=ch;}else ln+=ch;}if(ln)out.push(ln);
     if(out.length>lines){out.length=lines;let l=out[lines-1];while(g.measureText(l+'…ほか').width>maxW)l=l.slice(0,-1);out[lines-1]=l+'…ほか';}return out;};
   g.font=F(28,0);
   if(tv.length)fit(tv.map(no=>FEAT[no].properties.name).join('、'),2).forEach((l,i)=>g.fillText(l,48,1166+i*40));
-  const rest=DATA.features.map(f=>f.properties.no).filter(no=>!isDone(no)).sort((a,b)=>HH(b)*(1-covOf(b))-HH(a)*(1-covOf(a))).slice(0,3);
+  const rest=DATA.features.map(f=>f.properties.no).filter(no=>!isDone(no)).sort((a,b)=>HH(b)*(1-progOf(b))-HH(a)*(1-progOf(a))).slice(0,3);
   if(rest.length){g.fillStyle='#16161a';g.fillText(fit('のこりで世帯が多い区：'+rest.map(no=>FEAT[no].properties.name).join('、'),1)[0],48,1252);}
   g.fillStyle='#77777e';g.font=F(22,0);
-  g.fillText('※走った線から約150mを「まわった範囲」として数えた目安です。全世帯を訪ねた数ではありません。',48,1298);
-  g.fillText('世帯数：牛久市統計書（令和5年10月1日）。境界は目安です。',48,1328);
+  g.fillText(B?'※走った道から約35m以内の建物を「前を通った家」と数えた目安です。全世帯を訪ねた数ではありません。':'※走った道のまわり約20mを「まわった範囲」として数えた目安です。全世帯を訪ねた数ではありません。',48,1298);
+  g.fillText('世帯数：牛久市統計書（令和5年10月1日）'+(B?'　建物：国土地理院ベクトルタイル':'')+'　境界は目安です。',48,1328);
   return cv;
 }
 $('repImg').addEventListener('click',async()=>{let f,name='mawatta-'+dayKey()+'.png';
@@ -557,7 +657,7 @@ $('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.
     if(is&&Array.isArray(is.spots))is.spots.forEach(s=>{if(!s||!okLL(s.lat,s.lng)||!okT(s.t))return;const id=typeof s.id==='string'&&s.id?s.id.slice(0,40):newId();if(have.has(id))return;have.add(id);
       ns.push({id,t:s.t,lat:s.lat,lng:s.lng,no:(typeof s.no==='number'&&(s.no in FEAT))?s.no:null,kind:KINDS.includes(s.kind)?s.kind:'メモ',memo:String(s.memo||'').slice(0,80)});});
     const nt=[];for(const k of Object.keys(o.data)){if(k.indexOf('gyoseiku.track.')!==0)continue;if(!/^\d{4}-\d\d-\d\d$/.test(k.slice(15)))throw 0;const tr=o.data[k];if(!tr||!Array.isArray(tr.segs)||!tr.segs.every(okSeg))throw 0;const cu=LS.get(k,null);if(!cu||!cu.segs||!cu.segs.length)nt.push([k,{v:1,segs:tr.segs}]);}
-    {const ic=o.data[CK];if(ic&&Array.isArray(ic.c)){const cu=new Set(cover);ic.c.forEach(k=>{if(Number.isInteger(k)&&cellNo.has(k))cu.add(k);});LS.set(CK,{v:1,c:[...cu]});}}
+    {const ic=o.data[CK];if(ic&&ic.v===2&&typeof ic.b==='string'){const m=mkBits();m.a.set(cover.a);if(unb64(ic.b,m.a))LS.set(CK,{v:2,b:b64(m.a)});}}
     visits.visits=nv;LS.set(VK,visits);spots.spots=ns;LS.set(SK,spots);nt.forEach(x=>LS.set(x[0],x[1]));
     track=cleanTrack(LS.get(TK(tDay),null));lastPt=null;DATA.features.forEach(x=>refresh(x.properties.no));count();drawSpots();drawTrack();rebuildCover();updNext();renderList();toast('バックアップを読みこみました（いまの記録に足しました）');
   }catch(err){toast('このファイルは読みこめませんでした');}});
@@ -572,6 +672,7 @@ $('wipe').addEventListener('click',()=>{const b=$('wipe'),now=Date.now();
 
 // ---------- 起動 ----------
 recBtn();
+loadBuildings().catch(()=>{});
 if(prefs.rec&&dayKey(new Date(prefs.rec))===dayKey()&&Date.now()-(prefs.recLast||prefs.rec)<72e5){setRec(true);start();keepAwake();toast('記録を再開しました');}
 else if(prefs.rec){prefs.rec=0;savePrefs();}
 if(prefs.auto)start();

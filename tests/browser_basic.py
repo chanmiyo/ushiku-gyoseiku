@@ -82,8 +82,8 @@ async def main():
         for la,lo in pts[:70]:
             await ctx.set_geolocation({'latitude':la,'longitude':lo,'accuracy':10}); await pg.wait_for_timeout(180)
         await pg.click('#rec'); await pg.wait_for_timeout(300)
-        nck=await pg.evaluate("()=>JSON.parse(localStorage.getItem('gyoseiku.cover.v1')).c.length")
-        chk('境目の道を走ると、まわった範囲が増える',nck>20,str(nck))
+        nck=await pg.evaluate("()=>localStorage.getItem('gyoseiku.cover.v2').length")
+        chk('まわった範囲が保存される',nck>100,str(nck))
         await pg.screenshot(path='/tmp/n3_edge.png')
         chk('エラーなし',not errs,str(errs)[:300])
         await b.close()

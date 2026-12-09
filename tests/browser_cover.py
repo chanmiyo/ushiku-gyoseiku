@@ -17,14 +17,14 @@ async def main():
         print('  済:',json.dumps(st['v']))
         await pg.screenshot(path='/tmp/c1.png')
         # 下町の中を横に何本も走る（南北に150mずつずらす）
-        for r in range(-4,5):
+        for r in range(-12,13):
             for i in range(0,60,2):
-                await ctx.set_geolocation({'latitude':c2[0]+r*0.0018,'longitude':c2[1]-0.0035+i*0.000123,'accuracy':10}); await pg.wait_for_timeout(60)
+                await ctx.set_geolocation({'latitude':c2[0]+r*0.0006,'longitude':c2[1]-0.0035+i*0.000123,'accuracy':10}); await pg.wait_for_timeout(60)
         await pg.wait_for_timeout(500)
         print('何本も走った後:',await pg.inner_text('#res'),'|',await pg.inner_text('#list'),'| toast:',await pg.inner_text('#toastT'))
         await pg.screenshot(path='/tmp/c2.png')
         await pg.click('#rec'); await pg.wait_for_timeout(300)
-        ck=await pg.evaluate("()=>JSON.parse(localStorage.getItem('gyoseiku.cover.v1')).c.length"); print('保存されたマス:',ck)
+        ck=await pg.evaluate("()=>localStorage.getItem('gyoseiku.cover.v2').length"); print('保存されたマス:',ck)
         await pg.click('#list'); await pg.wait_for_timeout(300)
         print('一覧:',await pg.inner_text('#hTxt'),'|',(await pg.inner_text('#rows button >> nth=0')).replace('\n',' '))
         async with pg.expect_download() as dl:
@@ -35,7 +35,7 @@ async def main():
         await ctx.set_geolocation({'latitude':35.94548,'longitude':140.17370,'accuracy':8}); await pg.wait_for_timeout(1200)
         print('飛び地:',await pg.inner_text('#res'),'|',await pg.inner_text('#note'))
         await pg.reload(); await pg.wait_for_timeout(1200)
-        print('読み直し後:',await pg.inner_text('#list'),'マス',await pg.evaluate("()=>JSON.parse(localStorage.getItem('gyoseiku.cover.v1')).c.length"))
+        print('読み直し後:',await pg.inner_text('#list'),'マス',await pg.evaluate("()=>localStorage.getItem('gyoseiku.cover.v2').length"))
         print('errors',errs)
         await b.close()
 asyncio.run(main())
