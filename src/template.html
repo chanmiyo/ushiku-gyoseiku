@@ -143,7 +143,8 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   <p><b>位置情報について</b><br>どの行政区かの判定と記録は、この携帯の中だけで行います。地図の画像はOpenStreetMapから読みこみます。</p>
   <p><b>世帯数について</b><br>牛久市統計書の行政区別の世帯数（住民基本台帳・令和5年10月1日現在）です。刈谷・栄町・女化西は、統計書の区分から推定して当てはめています。「まわった範囲の世帯（めやす）」は、済の区の世帯数に、まわり途中の区の分（3割に対してどこまで進んだか）を足した数です。田畑や林も面積に入るので、あくまで目安です。実際に声が届いた世帯の数ではありません。「つぎ」のおすすめは、近くて、まだまわっていない世帯が多い区を選んでいます。</p>
   <p class="small">街頭演説や車上での連呼ができる時間は、公職選挙法で午前8時から午後8時までとされています。くわしい決まりは選挙管理委員会にご確認ください。</p>
-  <p class="small">版：__VER__</p>
+  <p class="small">版：__VER__<br><span id="bdiag"></span></p>
+  <div class="acts"><button id="bretry" type="button">家のデータをもう一度読みこむ</button></div>
 </div></div>
 
 <div id="toast" role="status"><span id="toastT"></span><button id="toastB" type="button">とりけす</button></div>
@@ -403,13 +404,15 @@ drawTrack();
 
 // ---------- 家（建物）のデータ：国土地理院ベクトルタイルから、最初に一度だけ読みこむ ----------
 const BZ=16,RB=35,BLD_URL=(LS.get('gyoseiku.dev',{})||{}).bld||'https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/{z}/{x}/{y}.pbf';
-let bcov=new Set(),bHash=new Map(),bDirty=false,lastBS=0,bldShown=false;
+let bcov=new Set(),bHash=new Map(),bDirty=false,lastBS=0,bldShown=false,bBusy=false;
+const bInfo={state:'まだ読みこんでいません',done:0,total:0,fail:0,err:'',names:[],n:0,raw:0}; // 「くわしく」に出す、読みこみのようす
+const bDiag=()=>{$('bdiag').textContent='家のデータ：'+bInfo.state+(bInfo.total?'（'+bInfo.done+'/'+bInfo.total+'、失敗 '+bInfo.fail+'、建物 '+bInfo.n+' / 候補 '+bInfo.raw+'）':'')+(bInfo.err?'　エラー：'+bInfo.err:'')+(bInfo.names.length?'　レイヤ：'+bInfo.names.slice(0,30).join(','):'');};
 const dotR=L.canvas({padding:.3,pane:'top'}),bldLayer=L.layerGroup();
 const idb={open(){return new Promise((res,rej)=>{const r=indexedDB.open('gyoseiku',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});},
   async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
   async set(k,v){const d=await this.open();return new Promise((res,rej)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}};
 // ベクトルタイル（pbf）から、指定レイヤの面（建物）の [中心x, 中心y, 面積] を取り出す。値はタイルの幅を1とした割合
-function mvtPolys(buf,layerName){const u=new Uint8Array(buf);let p=0;const out=[],td=new TextDecoder();
+function mvtPolys(buf,layerName,names){const u=new Uint8Array(buf);let p=0;const out=[],td=new TextDecoder();
   const vi=()=>{let r=0,s=0,b;do{b=u[p++];r+=(b&127)*Math.pow(2,s);s+=7;}while(b&128);return r;};
   const zz=v=>(v>>>1)^-(v&1);
   const skip=w=>{if(w===0)vi();else if(w===2){const l=vi();p+=l;}else if(w===5)p+=4;else if(w===1)p+=8;else throw new Error('pbf');};
@@ -419,6 +422,7 @@ function mvtPolys(buf,layerName){const u=new Uint8Array(buf);let p=0;const out=[
       if(f2===1&&w2===2){const l=vi();name=td.decode(u.subarray(p,p+l));p+=l;}
       else if(f2===2&&w2===2){const l=vi();feats.push([p,p+l]);p+=l;}
       else if(f2===5&&w2===0)ext=vi();else skip(w2);}
+    if(names&&names.indexOf(name)<0)names.push(name);
     if(name===layerName)for(const fe of feats){p=fe[0];let type=0,g=null;
       while(p<fe[1]){const t3=vi(),f3=t3>>>3,w3=t3&7;if(f3===3&&w3===0)type=vi();else if(f3===4&&w3===2){const l=vi();g=[p,p+l];p+=l;}else skip(w3);}
       if(type!==3||!g)continue;p=g[0];let x=0,y=0,sx=0,sy=0,n=0,ar=0,px=0,py=0,x0=0,y0=0,started=false,closed=false;
@@ -453,24 +457,28 @@ function useBuildings(st){B=st;for(const no of Object.keys(bTot))delete bTot[no]
   for(let i=0;i<B.no.length;i++){const no=B.no[i];bTot[no]=(bTot[no]||0)+1;const k=Math.floor(B.ll[2*i]/1e5*2400)+'/'+Math.floor(B.ll[2*i+1]/1e5*1600);const a=bHash.get(k);if(a)a.push(i);else bHash.set(k,[i]);}
   rebuildB();count();updNext();if(hereJ&&lastFix)paintHere();if($('sheet').classList.contains('open'))renderList();}
 async function loadBuildings(){
-  try{const st=await idb.get('bld.v1');if(st&&st.ll&&st.no&&st.no.length>=1000){useBuildings(st);return;}}catch(e){}
-  if(navigator.onLine===false)return;
+  if(bBusy)return;bBusy=true;
+  try{const st=await idb.get('bld.v1');if(st&&st.ll&&st.no&&st.no.length>=1000){useBuildings(st);bInfo.state='読みこみ済み（携帯の中の控え）';bInfo.n=st.no.length;bBusy=false;return;}}catch(e){bInfo.err='控え:'+(e&&e.message||e);}
+  if(navigator.onLine===false){bInfo.state='電波がないため、まだ読みこめていません';bBusy=false;return;}
+  bInfo.state='読みこみ中';bInfo.fail=0;bInfo.done=0;bInfo.n=0;bInfo.raw=0;
   const N=Math.pow(2,BZ),tiles=new Set();
   for(let i=0;i<CELLS.r.length;i+=4){const lat=(CELLS.r[i]+CELLS.y0+.5)/CY,ty=Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*N);
     for(let dx=0;dx<=CELLS.r[i+2];dx+=4){const lng=(CELLS.r[i+1]+Math.min(dx,CELLS.r[i+2]-1)+CELLS.x0+.5)/CX;tiles.add(Math.floor((lng+180)/360*N)+'/'+ty);}}
-  const list=[...tiles],total=list.length,ll=[],nos=[],tileM=40075016.686*Math.cos(35.98*Math.PI/180)/N;let done=0,fail=0;
+  const list=[...tiles],total=bInfo.total=list.length,ll=[],nos=[],tileM=40075016.686*Math.cos(35.98*Math.PI/180)/N;let done=0,fail=0;
   const work=async()=>{while(list.length){const k=list.pop().split('/'),tx=+k[0],ty=+k[1];
     try{const r=await fetch(BLD_URL.replace('{z}',BZ).replace('{x}',tx).replace('{y}',ty));
       if(r.status!==404){if(!r.ok)throw new Error('http');let buf=await r.arrayBuffer();
         if(buf.byteLength>2){const h=new Uint8Array(buf,0,2);if(h[0]===0x1f&&h[1]===0x8b)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-          for(const b of mvtPolys(buf,'BldA')){if(b[0]<0||b[0]>=1||b[1]<0||b[1]>=1||b[2]*tileM*tileM<20)continue; // タイルの外にはみ出た分と、20㎡より小さい物置は数えない
+          for(const b of mvtPolys(buf,'BldA',bInfo.names)){bInfo.raw++;if(b[0]<0||b[0]>=1||b[1]<0||b[1]>=1||b[2]*tileM*tileM<20)continue; // タイルの外にはみ出た分と、20㎡より小さい物置は数えない
             const lng=(tx+b[0])/N*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(ty+b[1])/N)))*180/Math.PI,j=judge(lat,lng);if(j.no==null)continue;
             ll.push(Math.round(lat*1e5),Math.round(lng*1e5));nos.push(j.no);}}}
-    }catch(e){fail++;}
-    done++;if(done%5===0||done===total)$('bst').textContent='家のデータを読みこみ中 '+done+'/'+total+'　';}};
+    }catch(e){fail++;bInfo.fail=fail;if(!bInfo.err)bInfo.err=String(e&&e.message||e).slice(0,80);}
+    done++;bInfo.done=done;bInfo.n=nos.length;if(done%5===0||done===total)$('bst').textContent='家のデータを読みこみ中 '+done+'/'+total+'　';}};
   await Promise.all([0,1,2,3].map(work));
   $('bst').textContent='';
-  if(fail>total*0.1||nos.length<1000)return; // うまく読めなかったら、面積で数える方式のまま。次に開いたときにもう一度ためす
+  bBusy=false;
+  if(fail>total*0.1||nos.length<1000){bInfo.state='読みこめませんでした（面積で数えています）';bDiag();return;} // 次に開いたときにもう一度ためす
+  bInfo.state='読みこみ済み';
   const st={v:1,at:Date.now(),ll:new Int32Array(ll),no:new Uint8Array(nos)};try{await idb.set('bld.v1',st);}catch(e){}
   useBuildings(st);toast('家のデータを読みこみました（建物 '+fmt(nos.length)+'）。前を通った家を数えます');}
 function todayB(){const pts=[],set=new Set();track.segs.forEach(s=>s.p.forEach(q=>pts.push([q[0]/1e5,q[1]/1e5])));if(pts.length<2)return set;
@@ -562,7 +570,8 @@ $('tgHeat').addEventListener('click',()=>{prefs.heat=!prefs.heat;savePrefs();DAT
 $('list').addEventListener('click',()=>{renderList();openSheet('sheet');});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;[...$('tabs').children].forEach(x=>x.classList.toggle('on',x===b));renderList();});
 $('tgLine').addEventListener('click',()=>{prefs.line=!prefs.line;savePrefs();drawTrack();renderList();});
-$('info').addEventListener('click',()=>openSheet('infoSheet'));
+$('info').addEventListener('click',()=>{bDiag();openSheet('infoSheet');});
+$('bretry').addEventListener('click',()=>{if(bBusy){toast('いま読みこんでいるところです');return;}closeSheets();bInfo.err='';bInfo.names=[];(B?Promise.resolve():loadBuildings()).then(()=>{if(B)toast('家のデータは読みこみ済みです（建物 '+fmt(B.no.length)+'）');else toast('家のデータを読みこめませんでした。「くわしく」のいちばん下を見てください');}).catch(()=>{});});
 
 // ---------- まとめ・バックアップ ----------
 function kmToday(){let m=0;track.segs.forEach(s=>{for(let i=1;i<s.p.length;i++)m+=dist([s.p[i-1][0]/1e5,s.p[i-1][1]/1e5],[s.p[i][0]/1e5,s.p[i][1]/1e5]);});return m/1000;}
