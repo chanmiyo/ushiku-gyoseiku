@@ -11,7 +11,7 @@ assert sorted(f['properties']['no'] for f in fc['features'])==list(range(1,68)),
 for f in fc['features']:
     for k in ('name','dp','c','h'): assert k in f['properties'], (f['properties'].get('name'),k)
 cells=(root/'src/cells.json').read_text(encoding='utf-8')
-assert tpl.count('__DATA__')==1 and tpl.count('__VER__')==1 and tpl.count('__CELLS__')==1
+assert tpl.count('__DATA__')==1 and tpl.count('__VER__')==2 and tpl.count('__CELLS__')==1
 h=hashlib.sha256()
 h.update(tpl.encode()); h.update(geo.encode()); h.update(cells.encode())
 for p in ('lib/leaflet.js','lib/leaflet.css','manifest.webmanifest','icon-192.png','apple-touch-icon.png'):
