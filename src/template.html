@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>いまどこの行政区？｜牛久市</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,6 +16,7 @@
 :root{--ink:#16161a;--pink:#c2185b;--sub:#4a4a50;--line:#e6e6ea;--green:#12804a;--warn:#8a4500}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%} /* 画面ぜんたいが拡大されないようにする（地図の中の拡大はそのまま使える） */
 body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer}
 header{padding:calc(8px + env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line)}
@@ -722,6 +723,10 @@ $('wipe').addEventListener('click',()=>{const b=$('wipe'),now=Date.now();
   const reload=()=>{visits=LS.get(VK,{v:1,dataVer:'2020-04-01',visits:{}});spots=LS.get(SK,{v:1,spots:[]});track=cleanTrack(LS.get(TK(tDay),null));lastPt=null;DATA.features.forEach(x=>refresh(x.properties.no));count();drawSpots();drawTrack();rebuildCover();updNext();renderList();if(hereJ&&lastFix)paintHere();};
   wipeArm=0;b.textContent='記録をすべて消す';reload();
   toast('記録をすべて消しました',()=>{for(const k in keep)LS.set(k,keep[k]);reload();});});
+
+// 画面ぜんたいの拡大（2本指・ダブルタップ）を止める。地図の中の拡大は Leaflet が受けもつので、そのまま使える
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('#map'))e.preventDefault();},{passive:false});
 
 // ---------- 起動 ----------
 recBtn();
