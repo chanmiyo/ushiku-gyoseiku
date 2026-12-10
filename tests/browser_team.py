@@ -34,7 +34,7 @@ async def main():
         chk('まだチームはできていない',await pg.evaluate('()=>!T.team()'))
         await pg.fill('#teamBody details input[type=password]','x'*40); await pg.click('#teamBody details button'); await pg.wait_for_timeout(1200)
         chk('使えないカギははじく','使えません' in await pg.inner_text('#toastT'),(await pg.inner_text('#toastT'))[:30])
-        await pg.reload(); await pg.wait_for_timeout(2500); await pg.click('#list'); await pg.wait_for_timeout(300); await pg.click('#teamCard'); await pg.wait_for_timeout(300); await pg.click('#teamBody summary')
+        await pg.reload(); await pg.wait_for_timeout(3000); chk('読み直すと、チームづくりの続きが自動で出る',await pg.is_visible('#teamBody details input[type=password]'))
         await pg.fill('#teamBody details input[type=password]','t'*40); await pg.fill('#teamBody details input[type=text]','みよ')
         await pg.click('#teamBody details button'); await pg.wait_for_timeout(3000)
         chk('チームを作れる',await pg.evaluate('()=>!!T.team()&&T.team().lead===1'),await pg.inner_text('#toastT'))
