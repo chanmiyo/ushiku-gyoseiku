@@ -669,6 +669,11 @@ function renderTeam(){const box=$('teamBody');box.textContent='';const P=(txt,cl
   if(team){$('tmT').textContent='チーム（'+(Object.keys(peers).length+1)+'人）';box.append(P(tStatTxt(),''));
     const row=(nm,at,a,b,me)=>{const r=el('div',{cls:'tm'});r.append(el('b',{text:nm}),el('span',{text:'通った家 '+fmt(a)+'・配った家 '+fmt(b)+(at?'\n'+ago(at)+(me?' 送った':' 受けとった'):'')}));r.lastChild.style.whiteSpace='pre-line';return r;};
     box.append(row(team.name+'（じぶん）',team.lastPut||0,bcov.size,post.size,1));
+    {const w=el('div',{style:'display:none;gap:8px;align-items:center;padding:8px 0'}),ni=el('input',{cls:'tin',type:'text',maxlength:'12',autocomplete:'off',style:'margin-top:0;flex:1'}),sv=el('button',{type:'button',text:'保存',style:'min-height:48px;padding:0 18px;border:0;border-radius:24px;background:var(--pink);color:#fff;font-weight:800'});
+      const rn=el('button',{type:'button',text:'名前を変える',style:'border:0;background:none;color:#0b57d0;font-weight:700;font-size:14px;padding:10px 2px;min-height:44px'});
+      rn.addEventListener('click',()=>{ni.value=team.name;w.style.display='flex';rn.style.display='none';ni.focus();});
+      sv.addEventListener('click',()=>{const v=ni.value.trim().slice(0,12);if(!v){toast('名前を入れてください');return;}team.name=v;team.dirty=1;saveTeam();renderTeam();teamSync(2);toast('名前を「'+v+'」に変えました。仲間の画面にも、合わせたときに反映されます');});
+      w.append(ni,sv);box.append(rn,w);}
     Object.keys(peers).sort().forEach(id=>{const p=peers[id];box.append(row(p.name,p.at,p.pass.length/2,p.post.length/2));});
     const acts=el('div',{cls:'acts'});box.append(acts);
     acts.append(el('button',{type:'button',text:'いま合わせる',on:{click:()=>{if(navigator.onLine===false){toast('圏外です。電波がもどったら自動で合わせます');return;}teamSync(2);}}}));

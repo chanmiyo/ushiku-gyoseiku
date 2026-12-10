@@ -71,6 +71,10 @@ async def main():
         await pg.click('#sheet [data-close]'); await pg.click('#list'); await pg.wait_for_timeout(200); await pg.click('#teamCard'); await pg.wait_for_timeout(300)
         tx=await pg.inner_text('#teamBody'); print('A チーム画面:',tx[:170].replace('\n',' / '))
         chk('メンバー一覧に2人出る','みよ' in tx and 'たなか' in tx)
+        await pg.click("#teamBody button:has-text('名前を変える')"); await pg.fill('#teamBody div input.tin','みよ2'); await pg.click("#teamBody button:has-text('保存')"); await pg.wait_for_timeout(2500)
+        chk('名前を変えられる','みよ2（じぶん）' in await pg.inner_text('#teamBody'))
+        await pg2.evaluate('()=>T.sync(2)'); await pg2.wait_for_timeout(2500); await pg2.click('#list'); await pg2.wait_for_timeout(200); await pg2.click('#teamCard'); await pg2.wait_for_timeout(300)
+        chk('変えた名前が仲間に届く','みよ2' in await pg2.inner_text('#teamBody')); await pg2.click('#teamSheet [data-close]')
         await pg.screenshot(path='/home/claude/test/team1.png')
         # 変化がなければ送り直さない・読み直しても残る
         p0=json.load(urllib.request.urlopen('http://localhost:8768/_state'))['puts']
