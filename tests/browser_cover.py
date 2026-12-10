@@ -9,7 +9,7 @@ async def main():
         ctx=await b.new_context(viewport={'width':390,'height':780},device_scale_factor=2,geolocation={'latitude':c2[0],'longitude':c2[1]-0.0035,'accuracy':10},permissions=['geolocation'],locale='ja-JP',timezone_id='Asia/Tokyo',service_workers='block',accept_downloads=True)
         pg=await ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(500)
-        await pg.click('#go'); await pg.wait_for_timeout(1000); await pg.click('#rec'); await pg.wait_for_timeout(300)
+        await pg.click('#go'); await pg.wait_for_timeout(1000); await pg.evaluate("()=>{document.getElementById('rec').click();if(document.getElementById('modeSheet').classList.contains('open'))document.getElementById('mCar').click();}"); await pg.wait_for_timeout(300)
         for i in range(60):
             await ctx.set_geolocation({'latitude':c2[0],'longitude':c2[1]-0.0035+i*0.000123,'accuracy':10}); await pg.wait_for_timeout(200)
         print('1本通過後:',await pg.inner_text('#res'),'|',await pg.inner_text('#list'),'| next:',(await pg.inner_text('#next')).replace('\n',' / '))
@@ -23,7 +23,7 @@ async def main():
         await pg.wait_for_timeout(500)
         print('何本も走った後:',await pg.inner_text('#res'),'|',await pg.inner_text('#list'),'| toast:',await pg.inner_text('#toastT'))
         await pg.screenshot(path='/tmp/c2.png')
-        await pg.click('#rec'); await pg.wait_for_timeout(300)
+        await pg.evaluate("()=>{document.getElementById('rec').click();if(document.getElementById('modeSheet').classList.contains('open'))document.getElementById('mCar').click();}"); await pg.wait_for_timeout(300)
         ck=await pg.evaluate("()=>localStorage.getItem('gyoseiku.cover.v2').length"); print('保存されたマス:',ck)
         await pg.click('#list'); await pg.wait_for_timeout(300)
         print('一覧:',await pg.inner_text('#hTxt'),'|',(await pg.inner_text('#rows button >> nth=0')).replace('\n',' '))

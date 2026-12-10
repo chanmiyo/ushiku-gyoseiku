@@ -16,7 +16,7 @@ async def main():
         await pg.goto(URL); await pg.wait_for_timeout(600)
         await pg.click('#go'); await pg.wait_for_timeout(1200)
         nx=await pg.inner_text('#next'); chk('つぎ/いまここ が出る',len(nx)>0,nx.replace('\n',' | '))
-        await pg.click('#rec'); await pg.wait_for_timeout(400)
+        await pg.evaluate("()=>{document.getElementById('rec').click();if(document.getElementById('modeSheet').classList.contains('open'))document.getElementById('mCar').click();}"); await pg.wait_for_timeout(400)
         chk('記録ボタンは固定の文言',(await pg.inner_text('#rec'))=='■ 記録中')
         # 下町(2)を 約40km/h相当の間隔（1回11m）で横切る
         for i in range(60):
@@ -33,7 +33,7 @@ async def main():
         # 再読みこみ → 記録が自動で再開
         await pg.reload(); await pg.wait_for_timeout(1500)
         chk('読み直しても記録が再開',(await pg.inner_text('#rec'))=='■ 記録中',await pg.inner_text('#toastT'))
-        await pg.click('#rec'); await pg.wait_for_timeout(300)
+        await pg.evaluate("()=>{document.getElementById('rec').click();if(document.getElementById('modeSheet').classList.contains('open'))document.getElementById('mCar').click();}"); await pg.wait_for_timeout(300)
         # まだの区をタップ → メモ（種類メモ）→ 済は増えない
         await pg.wait_for_timeout(2500); await pg.screenshot(path='/tmp/dbg.png'); await pg.mouse.click(60,420); await pg.wait_for_timeout(500)
         pop=(await pg.inner_text('.leaflet-popup-content')).replace('\n',' / '); print('   popup:',pop)
@@ -72,7 +72,7 @@ async def main():
         await pg.click('#sheet [data-close]')
         # 境目の道：下町(2)の境目に沿って走る（境界の頂点列をたどる）
         ring=[f for f in FC['features'] if f['properties']['no']==1][0]['geometry']['coordinates'][0][0]
-        await pg.click('#rec'); await pg.wait_for_timeout(300)
+        await pg.evaluate("()=>{document.getElementById('rec').click();if(document.getElementById('modeSheet').classList.contains('open'))document.getElementById('mCar').click();}"); await pg.wait_for_timeout(300)
         before=set((await pg.evaluate("()=>JSON.parse(localStorage.getItem('gyoseiku.visits.v1')).visits")).keys())
         import math
         pts=[]; 
@@ -81,7 +81,7 @@ async def main():
             for k in range(n): pts.append((a[1]+(bb[1]-a[1])*k/n,a[0]+(bb[0]-a[0])*k/n))
         for la,lo in pts[:70]:
             await ctx.set_geolocation({'latitude':la,'longitude':lo,'accuracy':10}); await pg.wait_for_timeout(180)
-        await pg.click('#rec'); await pg.wait_for_timeout(300)
+        await pg.evaluate("()=>{document.getElementById('rec').click();if(document.getElementById('modeSheet').classList.contains('open'))document.getElementById('mCar').click();}"); await pg.wait_for_timeout(300)
         nck=await pg.evaluate("()=>localStorage.getItem('gyoseiku.cover.v2').length")
         chk('まわった範囲が保存される',nck>100,str(nck))
         await pg.screenshot(path='/tmp/n3_edge.png')

@@ -13,7 +13,7 @@ async def main():
             await pg.wait_for_timeout(500)
             if '家のデータを読みこみました' in await pg.inner_text('#toastT'): break
         print('読みこみ:',await pg.inner_text('#toastT'),'| footer:',(await pg.inner_text('footer'))[:30])
-        await pg.click('#go'); await pg.wait_for_timeout(1000); await pg.click('#rec'); await pg.wait_for_timeout(300)
+        await pg.click('#go'); await pg.wait_for_timeout(1000); await pg.evaluate("()=>{document.getElementById('rec').click();if(document.getElementById('modeSheet').classList.contains('open'))document.getElementById('mCar').click();}"); await pg.wait_for_timeout(300)
         for i in range(75):
             await ctx.set_geolocation({'latitude':c2[0],'longitude':c2[1]-0.0035+i*0.000123,'accuracy':8}); await pg.wait_for_timeout(150)
         await pg.wait_for_timeout(1500)
@@ -21,7 +21,7 @@ async def main():
         await pg.screenshot(path='/tmp/h1.png')
         await pg.mouse.click(200,300); await pg.wait_for_timeout(500)
         print('popup:',(await pg.inner_text('.leaflet-popup-content')).replace('\n',' / ')[:120])
-        await pg.keyboard.press('Escape'); await pg.click('#rec')
+        await pg.keyboard.press('Escape'); await pg.evaluate("()=>{document.getElementById('rec').click();if(document.getElementById('modeSheet').classList.contains('open'))document.getElementById('mCar').click();}")
         bk=await pg.evaluate("()=>{const s=JSON.parse(localStorage.getItem('gyoseiku.bcov.v2'));return [s.c.length]}"); print('建物 合計/通った:',bk)
         await pg.click('#list'); await pg.wait_for_timeout(300); print('一覧:',await pg.inner_text('#hTxt'))
         async with pg.expect_download() as dl: await pg.click('#repImg')

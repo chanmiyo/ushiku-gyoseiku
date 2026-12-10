@@ -20,10 +20,10 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(); errs=[]; c2=C[2]
         ctx,pg=await boot(b,errs)
-        await pg.click('#go'); await pg.wait_for_timeout(800); await pg.click('#rec'); await pg.wait_for_timeout(300)
+        await pg.click('#go'); await pg.wait_for_timeout(800); await pg.evaluate("()=>{document.getElementById('rec').click();if(document.getElementById('modeSheet').classList.contains('open'))document.getElementById('mCar').click();}"); await pg.wait_for_timeout(300)
         for i in range(75):
             await ctx.set_geolocation({'latitude':c2[0],'longitude':c2[1]-0.0035+i*0.000123,'accuracy':8}); await pg.wait_for_timeout(120)
-        await pg.wait_for_timeout(800); await pg.click('#rec'); await pg.wait_for_timeout(300)
+        await pg.wait_for_timeout(800); await pg.evaluate("()=>{document.getElementById('rec').click();if(document.getElementById('modeSheet').classList.contains('open'))document.getElementById('mCar').click();}"); await pg.wait_for_timeout(300)
         n1=await pg.evaluate(N); chk('通った家が場所で保存される',n1>0,n1)
         chk('前の形式の控えは残さない',await pg.evaluate("()=>localStorage.getItem('gyoseiku.bcov.v2')")is None)
         await pg.reload(); await pg.wait_for_timeout(2500); n2=await pg.evaluate(N); chk('読み直しても数が変わらない',n1==n2,(n1,n2))
