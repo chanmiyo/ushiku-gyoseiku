@@ -694,7 +694,8 @@ function renderTeam(){const box=$('teamBody');box.textContent='';const P=(txt,cl
       const cp=el('div',{cls:'acts'});cp.append(el('button',{type:'button',text:'招待をコピー',on:{click:async()=>{try{await navigator.clipboard.writeText(joinCode);toast('招待をコピーしました。ホーム画面のアプリを開いて貼りつけてください');}catch(e){toast('コピーできませんでした。上のらんの文字を長押ししてコピーしてください');}}}}));box.append(cp);}}
   box.append(P(seeTxt));
   // リーダー用
-  const det=el('details'),sm=el('summary',{text:'リーダーの方：チームを作る（最初の1回・5分ほど）'});sm.style.cssText='font-weight:700;padding:12px 0;font-size:15px';det.append(sm);
+  const det=el('details'),sm=el('summary',{text:'リーダーの方：チームを作る（最初の1回・5分ほど）'});sm.style.cssText='font-weight:800;padding:14px 16px;font-size:15px;background:#eeeef1;border-radius:14px;margin-top:10px';det.append(sm);
+  if(Date.now()-(prefs.leadT||0)<36e5)det.open=true;det.addEventListener('toggle',()=>{prefs.leadT=det.open?Date.now():0;savePrefs();}); // 作っている途中でGitHubへ行って戻っても、続きから
   const exp=new Date(Date.now()+30*864e5),ol=el('ol',{cls:'steps'});
   const A=(href,tx)=>el('a',{href,target:'_blank',rel:'noopener',text:tx});
   const li1=el('li');li1.append(A('https://github.com/new?name='+TREPO+'&visibility=private&description='+encodeURIComponent('gyoseiku team data'),'置き場所を作る（GitHubがひらきます）'),' → 「Private」になっているのを確かめて、いちばん下の緑のボタン（Create repository）を押す。');
@@ -714,7 +715,7 @@ function renderTeam(){const box=$('teamBody');box.textContent='';const P=(txt,cl
         const ot=ls.s===200&&Array.isArray(ls.body)?ls.body.find(x=>x&&x.private&&x.name!==TREPO&&typeof x.full_name==='string'):null,pr=ot?await ghCall('/repos/'+ot.full_name+'/contents/',{tok:tk}):null; // ほかの非公開の置き場所を、ためしに読んでみる
         if(pr&&pr.s===200){wide=1;return done('！この合いカギは、ほかの非公開の置き場所もあけられるようです。仲間に配るカギなので、「Only select repositories」で「'+TREPO+'」だけをえらんで作りなおすのが安全です。このまま進めるなら、もう一度「チームを作る」を押してください');}}
       const k=b64(crypto.getRandomValues(new Uint8Array(16))),msg=await joinTeam({o:u.body.login,r:TREPO,t:tk,k},nm2.value,true);if(msg)return done(msg);
-      done('');renderTeam();teamCard();toast('チームを作りました。「仲間に招待を送る」で、LINEグループに送ってください');
+      prefs.leadT=0;savePrefs();done('');renderTeam();teamCard();toast('チームを作りました。「仲間に招待を送る」で、LINEグループに送ってください');
     }catch(e){done('つながりませんでした。電波のよい所でもう一度ためしてください');}});
   const a2=el('div',{cls:'acts'});a2.append(mk);det.append(tok,nm2,a2,P('合いカギは、この携帯の中と、招待の中にだけ入ります。チャットやSNSには貼らないでください。期限は30日で、すぎると自動で使えなくなります。'));box.append(det);}
 $('teamCard').addEventListener('click',()=>{renderTeam();openSheet('teamSheet');});
@@ -723,6 +724,7 @@ setInterval(()=>{if(!document.hidden)teamSync(0);},60000);
 addEventListener('online',()=>teamSync(1));
 if(location.hash.indexOf('#join=')===0){const o=parseInvite(location.hash);joinCode=o?location.hash.slice(6):'';try{history.replaceState(null,'',location.pathname);}catch(e){}
   if(joinCode&&!team)setTimeout(()=>{renderTeam();openSheet('teamSheet');},400);else if(joinCode)setTimeout(()=>toast('すでにチームに入っています'),400);}
+if(!team&&!joinCode&&Date.now()-(prefs.leadT||0)<36e5)setTimeout(()=>{if(!document.querySelector('.sheet.open')){renderTeam();openSheet('teamSheet');toast('チームづくりの続きです。合いカギをコピーしたら、下のらんに貼りつけてください');}},600);
 teamCard();
 
 // ---------- 地図タップ → 吹き出し ----------
