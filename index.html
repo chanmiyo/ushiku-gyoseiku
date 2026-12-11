@@ -138,6 +138,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     <button id="exp" type="button">バックアップを保存（「ファイルに保存」を選ぶ）</button>
     <button id="impB" type="button">バックアップを読みこむ（いまの記録に足します）</button>
     <input id="imp" type="file" accept="application/json,.json" hidden>
+    <button id="gpxB" type="button">ほかのアプリの道の記録（GPX）を読みこむ</button>
     <button id="wipe" class="danger" type="button">記録をすべて消す</button>
   </div>
   <p class="small">記録はこの携帯の中に保存されます。チームに入っていなければ、ほかの人や、ほかの携帯からは見えません（チームに入っている間は、通った家・配った家がチームの仲間に見えます）。機種変更の前に「バックアップを保存」をしてください。走った線は14日で消えます（済とメモは消えません）。バックアップには走った線と時刻が入るので、送る相手に気をつけてください。</p>
@@ -146,6 +147,15 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 <div class="sheet" id="teamSheet"><div>
   <h2><span id="tmT">チームで記録を合わせる</span><button class="x" data-close type="button" aria-label="とじる">×</button></h2>
   <div id="teamBody"></div>
+</div></div>
+
+<div class="sheet" id="gpxSheet"><div>
+  <h2><span>ほかのアプリの道の記録を読みこむ</span><button class="x" data-close type="button" aria-label="とじる">×</button></h2>
+  <p class="small">このアプリは、画面を消している間や、ほかのアプリを使っている間は記録できません（iPhoneの決まりです）。その間も記録したいときは、閉じても動く記録アプリで道を記録しておき、あとでここに読みこみます。</p>
+  <ol class="steps"><li>GPXファイルを書き出せる記録アプリ（「Open GPX Tracker」など）で、出発のときに記録をはじめる。</li><li>終わったら、そのアプリで記録を止めて、GPXファイルを「ファイルに保存」する。</li><li>下のボタンを押して、そのファイルをえらぶ。</li></ol>
+  <div class="acts"><button id="gCar" type="button" style="background:var(--pink);color:#fff">遊説の記録として読みこむ</button><button id="gPost" type="button" style="background:#1558d6;color:#fff">ポスティングの記録として読みこむ</button></div>
+  <input id="gpx" type="file" hidden>
+  <p class="small">このアプリで記録していた時間と重なる分は、読みこみません。同じファイルを2回読みこんでも、二重には数えません。ポスティングは、きょうの分だけ道ぞいの家に輪が出ます（配った家はタップで確定）。</p>
 </div></div>
 
 <div class="sheet" id="modeSheet"><div>
@@ -171,7 +181,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   <p><b>位置情報について</b><br>どの行政区かの判定と記録は、この携帯の中だけで行います。地図の画像はOpenStreetMapから読みこみます。</p>
   <p><b>世帯数について</b><br>牛久市統計書の行政区別の世帯数（住民基本台帳・令和5年10月1日現在）です。刈谷・栄町・女化西は、統計書の区分から推定して当てはめています。「まわった範囲の世帯（めやす）」は、区の世帯数に、前を通った建物の割合をかけて足した数です（手で済にした区は全世帯）。建物には店や倉庫も入り、集合住宅も1つと数えるので、あくまで目安です。実際に声が届いた世帯の数ではありません。「つぎ」のおすすめは、近くて、まだまわっていない世帯が多い区を選んでいます。</p>
   <p class="small">街頭演説や車上での連呼ができる時間は、公職選挙法で午前8時から午後8時までとされています。くわしい決まりは選挙管理委員会にご確認ください。</p>
-  <p class="small">版：2026-12-11-bc2f9315<br><span id="bdiag"></span></p>
+  <p class="small">版：2026-12-12-7533533e<br><span id="bdiag"></span></p>
   <div class="acts"><button id="bretry" type="button">家のデータをもう一度読みこむ</button></div>
 </div></div>
 
@@ -210,7 +220,7 @@ const REACH=20,DONE_AT=0.3; // スピーカーが届く距離(m)と、自動で�
 const mkBits=()=>{const a=new Uint8Array(Math.ceil(NCELL/8));return{a,has:k=>!!(a[k>>3]&(1<<(k&7))),add:k=>{a[k>>3]|=1<<(k&7);},forEach(fn){for(let k=0;k<NCELL;k++)if(a[k>>3]&(1<<(k&7)))fn(k);}};};
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s);};
 const unb64=(s,a)=>{try{const bin=atob(s);if(bin.length!==a.length)return false;for(let i=0;i<bin.length;i++)a[i]|=bin.charCodeAt(i);return true;}catch(e){return false;}};
-const VER='2026-12-11-bc2f9315';
+const VER='2026-12-12-7533533e';
 let B=null,bldShown=false;const bTot={},bCovN={},DONE_B=0.7; // B＝建物のデータ（読みこめたら入る）。建物で数えられる区は「7割」、面積で数える区は「3割」で済
 const useB=no=>!!B&&bTot[no]>=5;
 const covOf=no=>useB(no)?((bCovN[no]||0)+(tXN[no]||0))/bTot[no]:(covN[no]||0)/(cellTot[no]||1);
@@ -975,6 +985,26 @@ $('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.
     visits.visits=nv;LS.set(VK,visits);spots.spots=ns;LS.set(SK,spots);nt.forEach(x=>LS.set(x[0],x[1]));
     track=cleanTrack(LS.get(TK(tDay),null));lastPt=null;DATA.features.forEach(x=>refresh(x.properties.no));count();drawSpots();drawTrack();rebuildCover();updNext();renderList();toast('バックアップを読みこみました（いまの記録に足しました）');
   }catch(err){toast('このファイルは読みこめませんでした');}});
+// ほかの記録アプリのGPXファイル（通った道）を読みこむ
+let gpxMode='car';$('gpxB').addEventListener('click',()=>openSheet('gpxSheet'));
+$('gCar').addEventListener('click',()=>{gpxMode='car';$('gpx').click();});$('gPost').addEventListener('click',()=>{gpxMode='post';$('gpx').click();});
+$('gpx').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{if(f.size>3e7)throw 0;saveTrack(true);
+    const doc=new DOMParser().parseFromString(await f.text(),'application/xml');if(doc.getElementsByTagName('parsererror').length)throw 0;
+    const pts=[],ns=doc.getElementsByTagName('trkpt');for(let i=0;i<ns.length&&pts.length<400000;i++){const n=ns[i],la=+n.getAttribute('lat'),lo=+n.getAttribute('lon'),tn=n.getElementsByTagName('time')[0],tm=tn?Date.parse(tn.textContent):NaN;
+      if(okLL(la,lo)&&okT(tm)&&la>35.85&&la<36.10&&lo>140.05&&lo<140.30)pts.push([la,lo,tm]);}
+    if(!pts.length){toast('このファイルには、牛久市のあたりの時刻つきの道の記録が見つかりませんでした');return;}
+    pts.sort((a,b)=>a[2]-b[2]);const pm=gpxMode==='post',minD=pm?8:25,days={};pts.forEach(q=>{const k=dayKey(new Date(q[2]));(days[k]=days[k]||[]).push(q);});
+    let m=0,skip=0;const out=[];
+    Object.keys(days).forEach(dk=>{const tr=dk===tDay?track:cleanTrack(LS.get(TK(dk),null)),busy=tr.segs.map(s=>[s.t0-5,s.t0+(s.p.length?s.p[s.p.length-1][2]:0)+5]);let seg=null,last=null,seenT=0,seen=null,n0=tr.segs.reduce((a,s)=>a+s.p.length,0);
+      days[dk].forEach(q=>{const ts=Math.round(q[2]/1000),ll=[q[0],q[1]];if(busy.some(b=>ts>=b[0]&&ts<=b[1])){skip++;seg=null;last=null;seen=null;return;}
+        if(!seg||ts-seenT>120||(seen&&dist(seen,ll)>400)){seg=pm?{t0:ts,m:'p',p:[]}:{t0:ts,p:[]};tr.segs.push(seg);last=null;}
+        seenT=ts;seen=ll;if(last&&dist(last,ll)<minD)return;if(n0>60000)return;if(last)m+=dist(last,ll);seg.p.push([Math.round(q[0]*1e5),Math.round(q[1]*1e5),ts-seg.t0]);last=ll;n0++;});
+      tr.segs=tr.segs.filter(s=>s.p.length>1).sort((a,b)=>a.t0-b.t0);out.push([dk,tr]);});
+    if(m<30){toast(skip?'この記録は、すでに入っている時間と重なっていたので、足すものがありませんでした':'足せる道の記録がありませんでした');track=cleanTrack(LS.get(TK(tDay),null));return;}
+    out.forEach(x=>{LS.set(TK(x[0]),{v:1,segs:x[1].segs});});track=cleanTrack(LS.get(TK(tDay),null));lastPt=null;prefs.bRecount=1;savePrefs();
+    if(pm&&!PM())setMode('post');closeSheets();drawTrack();rebuildCover();updNext();toast('道の記録を読みこみました（約'+(m/1000).toFixed(1)+'km）'+(pm?'。道ぞいの家に輪が出ます。配った家をタップしてください':'。前を通った家に足しました')+(skip?'（すでにある時間と重なる分は、のぞきました）':''));
+  }catch(err){toast('このファイルは読みこめませんでした。GPXという形式のファイルをえらんでください');}});
 let wipeArm=0;
 $('wipe').addEventListener('click',()=>{const b=$('wipe'),now=Date.now();
   if(now-wipeArm>6000){wipeArm=now;b.textContent='本当に消しますか？ 済・メモ・走った線がぜんぶ消えます。もう一度押すと消えます';setTimeout(()=>{if(wipeArm&&Date.now()-wipeArm>=6000)b.textContent='記録をすべて消す';},6100);return;}
