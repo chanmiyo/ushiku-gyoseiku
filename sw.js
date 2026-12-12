@@ -1,6 +1,6 @@
 // 圏外でも開けるように、アプリ本体を端末に控えておく（地図の画像は控えない）
 // このファイルは src/make_site.py が作る。V は中身が変わると自動で変わる。
-const V='gyoseiku-2026-12-12-445d7e47';
+const V='gyoseiku-2026-12-12-8070c143';
 const CORE=['./','index.html','lib/leaflet.js','lib/leaflet.css','manifest.webmanifest','icon-192.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('gyoseiku-')===0&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
