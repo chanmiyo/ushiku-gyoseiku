@@ -27,7 +27,7 @@ async def main():
         await pg.screenshot(path='/home/claude/test/sign1.png')
         await pg.evaluate('()=>T.sync(2)'); await pg.wait_for_timeout(2500); await pg2.evaluate('()=>T.sync(2)'); await pg2.wait_for_timeout(2500)
         chk('仲間の地図に看板が出る',await pg2.evaluate('()=>T.signs().length')==1 and await pg2.locator('.sgi').count()==1)
-        await pg2.locator('.sgi').click(); await pg2.wait_for_timeout(400); tx=await pg2.inner_text('.leaflet-popup-content'); print('吹き出し:',tx.replace('\n',' / ')[:120])
+        await pg2.locator('.sgi').click(); await pg2.wait_for_timeout(400); tx=await pg2.inner_text('#actSheet'); print('吹き出し:',tx.replace('\n',' / ')[:120])
         await pg2.click("text=「要なおし」にする"); await pg2.wait_for_timeout(500)
         chk('仲間が「要なおし」にできる',await pg2.evaluate("()=>T.signs()[0].st")=='bad' and await pg2.locator('.sgi.bad').count()==1)
         await pg2.evaluate('()=>T.sync(2)'); await pg2.wait_for_timeout(2500); await pg.evaluate('()=>T.sync(2)'); await pg.wait_for_timeout(2500)

@@ -27,7 +27,7 @@ async def main():
         await pg.screenshot(path='/home/claude/test/bd1.png')
         xy=await pg.evaluate("()=>{const r=document.getElementById('map').getBoundingClientRect();for(const x of T.boards().b){const p=T.map().latLngToContainerPoint([x.la,x.lo]);if(p.x>40&&p.x<r.width-40&&p.y>120&&p.y<r.height-140)return [x.n,r.left+p.x,r.top+p.y];}return null}")
         print('近くの掲示場',xy); await pg.mouse.click(xy[1],xy[2]); await pg.wait_for_timeout(400)
-        print('吹き出し:',(await pg.inner_text('.leaflet-popup-content')).replace('\n',' / ')[:140])
+        print('吹き出し:',(await pg.inner_text('#actSheet')).replace('\n',' / ')[:140])
         await pg.click("text=✓ 貼った"); await pg.wait_for_timeout(400)
         chk('「貼った」を記録できる',await pg.evaluate("n=>T.bstat().m[n].st",xy[0])=='done' and await pg.locator('.bdi.done').count()==1,await pg.inner_text('#toastT'))
         await pg.evaluate('()=>T.sync(2)'); await pg.wait_for_timeout(2500); await pg2.evaluate('()=>T.sync(2)'); await pg2.wait_for_timeout(2500)

@@ -169,6 +169,12 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   <p class="small">このアプリで記録していた時間と重なる分は、読みこみません。同じファイルを2回読みこんでも、二重には数えません。ポスティングは、きょうの分だけ道ぞいの家に輪が出ます（配った家はタップで確定）。</p>
 </div></div>
 
+<div class="sheet" id="actSheet"><div>
+  <h2><span id="acT"></span><button class="x" data-close type="button" aria-label="とじる">×</button></h2>
+  <div class="small" id="acS"></div>
+  <div class="acts" id="acB"></div>
+</div></div>
+
 <div class="sheet" id="modeSheet"><div>
   <h2><span>なにを記録しますか？</span><button class="x" data-close type="button" aria-label="とじる">×</button></h2>
   <div class="acts"><button id="mCar" type="button" style="background:var(--pink);color:#fff">遊説（車で走った道の家を数える）</button><button id="mPost" type="button" style="background:#1558d6;color:#fff">ポスティング（配った家をタップで記録）</button></div>
@@ -194,7 +200,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   <p><b>位置情報について</b><br>どの行政区かの判定と記録は、この携帯の中だけで行います。地図の画像はOpenStreetMapから読みこみます。</p>
   <p><b>世帯数について</b><br>牛久市統計書の行政区別の世帯数（住民基本台帳・令和5年10月1日現在）です。刈谷・栄町・女化西は、統計書の区分から推定して当てはめています。「まわった範囲の世帯（めやす）」は、区の世帯数に、前を通った建物の割合をかけて足した数です（手で済にした区は全世帯）。建物には店や倉庫も入り、集合住宅も1つと数えるので、あくまで目安です。実際に声が届いた世帯の数ではありません。「つぎ」のおすすめは、近くて、まだまわっていない世帯が多い区を選んでいます。</p>
   <p class="small">街頭演説や車上での連呼ができる時間は、公職選挙法で午前8時から午後8時までとされています。くわしい決まりは選挙管理委員会にご確認ください。</p>
-  <p class="small">版：2026-12-12-5c9ac6b4<br><span id="bdiag"></span></p>
+  <p class="small">版：2026-12-12-e06af999<br><span id="bdiag"></span></p>
   <div class="acts"><button id="bretry" type="button">家のデータをもう一度読みこむ</button></div>
 </div></div>
 
@@ -233,7 +239,7 @@ const REACH=20,DONE_AT=0.3; // スピーカーが届く距離(m)と、自動で�
 const mkBits=()=>{const a=new Uint8Array(Math.ceil(NCELL/8));return{a,has:k=>!!(a[k>>3]&(1<<(k&7))),add:k=>{a[k>>3]|=1<<(k&7);},forEach(fn){for(let k=0;k<NCELL;k++)if(a[k>>3]&(1<<(k&7)))fn(k);}};};
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s);};
 const unb64=(s,a)=>{try{const bin=atob(s);if(bin.length!==a.length)return false;for(let i=0;i<bin.length;i++)a[i]|=bin.charCodeAt(i);return true;}catch(e){return false;}};
-const VER='2026-12-12-5c9ac6b4';
+const VER='2026-12-12-e06af999';
 let B=null,bldShown=false;const bTot={},bCovN={},DONE_B=0.7; // B＝建物のデータ（読みこめたら入る）。建物で数えられる区は「7割」、面積で数える区は「3割」で済
 const useB=no=>!!B&&bTot[no]>=5;
 const covOf=no=>useB(no)?((bCovN[no]||0)+(tXN[no]||0))/bTot[no]:(covN[no]||0)/(cellTot[no]||1);
@@ -809,7 +815,7 @@ function popFor(lat,lng){
   if(nd)box.append(el('div',{cls:'small',text:'※Googleマップを開いている間は、記録が止まります'}));
   return box;
 }
-map.on('click',e=>{if(postTap(e))return;const ll=e.latlng;if(tapM)map.removeLayer(tapM);follow=false;lastTouch=Date.now();goBtn();
+map.on('click',e=>{if(nearTap(e))return;if(postTap(e))return;const ll=e.latlng;if(tapM)map.removeLayer(tapM);follow=false;lastTouch=Date.now();goBtn();
   tapM=L.circleMarker(ll,{pane:'top',radius:7,color:'#111',weight:3,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(map);
   L.popup({maxWidth:260}).setLatLng(ll).setContent(popFor(ll.lat,ll.lng)).openOn(map);});
 map.on('popupclose',()=>{popOpen=false;$('next').style.visibility='';lastTouch=Date.now();if(tapM){map.removeLayer(tapM);tapM=null;}});
@@ -837,18 +843,19 @@ function mergeSigns(list){let ch=false;const ix=new Map(signs.map((s,i)=>[s.id,i
 const sgLayer=L.layerGroup().addTo(map);
 function setSign(id,patch){const s=signs.find(x=>x.id===id);if(!s)return;const old=Object.assign({},s);Object.assign(s,patch,{ut:Date.now(),by:team?team.name:''});saveSigns();drawSigns();teamTouch();map.closePopup();if($('sheet').classList.contains('open'))renderList();
   toast(patch.st==='del'?'記録を消しました':SGN[s.k]+'を「'+SGS[s.st]+'」にしました',()=>{Object.assign(s,old,{ut:Date.now()});saveSigns();drawSigns();teamTouch();if($('sheet').classList.contains('open'))renderList();});}
-function signPop(s){follow=false;lastTouch=Date.now();goBtn();const box=el('div',{cls:'pop'});box.append(el('b',{text:SGN[s.k]+'（'+SGS[s.st]+'）'}),el('div',{cls:'st',text:(s.no?label(s.no)+'　':'')+md(s.t)+' に記録'+(s.by?'　'+s.by:'')}));
-  if(s.memo)box.append(el('div',{text:s.memo}));
-  Object.keys(SGS).forEach(k=>{if(k!==s.st)box.append(el('button',{type:'button',text:'「'+SGS[k]+'」にする',on:{click:()=>setSign(s.id,{st:k})}}));});
-  box.append(el('button',{type:'button',text:'この記録を消す（まちがえたとき）',on:{click:()=>setSign(s.id,{st:'del'})}}));
-  L.popup({maxWidth:260}).setLatLng([s.lat,s.lng]).setContent(box).openOn(map);}
+function signPop(s){actOpen(SGN[s.k]+'（'+SGS[s.st]+'）',(s.no?label(s.no)+'　':'')+md(s.t)+' に記録'+(s.by?'　'+s.by:'')+(s.memo?'　／　'+s.memo:''),
+  Object.keys(SGS).filter(k=>k!==s.st).map(k=>({text:'「'+SGS[k]+'」にする',main:k==='on'?'#6a3fb5':'',fn:()=>setSign(s.id,{st:k})})).concat([{text:'この記録を消す（まちがえたとき）',fn:()=>setSign(s.id,{st:'del'})}]));}
+function nearTap(e){const p=e.containerPoint;let best=null,bd=26; // 印のすぐそばの地図を押したときも、印を押したことにする
+  if(prefs.bd)boards.b.forEach(x=>{const d=p.distanceTo(map.latLngToContainerPoint([x.la,x.lo]));if(d<bd){bd=d;best=()=>boardPop(x);}});
+  signs.forEach(s=>{if(s.st!=='on'&&s.st!=='bad')return;const d=p.distanceTo(map.latLngToContainerPoint([s.lat,s.lng]));if(d<bd){bd=d;best=()=>signPop(s);}});
+  if(best){best();return true;}return false;}
 function drawSigns(){sgLayer.clearLayers();signs.forEach(s=>{if(s.st!=='on'&&s.st!=='bad')return;
   const m=L.marker([s.lat,s.lng],{icon:L.divIcon({className:'sgw',html:'<span class="sgi'+(s.st==='bad'?' bad':'')+'">'+(s.k==='看板'?'看':'ポ')+'</span>',iconSize:[26,26],iconAnchor:[13,13]}),bubblingMouseEvents:false,keyboard:false});
   m.on('click',()=>signPop(s));m.addTo(sgLayer);});}
 function renderSigns(){const gr=$('sgRows');gr.textContent='';const act=signs.filter(s=>s.st!=='del'),c={on:0,bad:0,off:0};act.forEach(s=>{c[s.st]++;});
   $('sgH').textContent='看板・ポスター（設置中 '+c.on+'・要なおし '+c.bad+'・外した '+c.off+'）';
   if(!act.length){gr.append(el('div',{cls:'small',text:'「＋ メモ・看板」から、立てた場所を記録できます'}));return;}
-  const ord={bad:0,on:1,off:2};act.sort((a,b)=>ord[a.st]-ord[b.st]||(a.no||99)-(b.no||99)||a.t-b.t).slice(0,200).forEach(s=>{const b=el('button',{type:'button',on:{click:()=>{closeSheets();map.setView([s.lat,s.lng],17,{animate:false});signPop(s);}}});
+  const ord={bad:0,on:1,off:2};act.sort((a,b)=>ord[a.st]-ord[b.st]||(a.no||99)-(b.no||99)||a.t-b.t).slice(0,200).forEach(s=>{const b=el('button',{type:'button',on:{click:()=>{closeSheets();follow=false;lastTouch=Date.now();goBtn();map.setView([s.lat,s.lng],17,{animate:false});signPop(s);}}});
     b.append(el('span',{text:(s.st==='bad'?'！':'')+SGS[s.st]+'　'+SGN[s.k]+(s.no?'　'+label(s.no):'')+(s.memo?'　'+s.memo:'')}));gr.append(b);});}
 loadSigns();drawSigns();
 // ---------- 選挙ポスター掲示場（場所は選挙のたびに読みこみ直す。貼った印はチームで重ねる） ----------
@@ -866,10 +873,11 @@ const bdSt=n=>{const x=bstat.m[n];return x&&x.st!=='no'?x.st:'';},bdDone=()=>boa
 const bdLayer=L.layerGroup().addTo(map);
 function setBoard(n,st){const old=bstat.m[n];bstat.m[n]={st,ut:Date.now(),by:team?team.name:''};saveBs();drawBoards();teamTouch();map.closePopup();if($('sheet').classList.contains('open'))renderList();
   toast('掲示場 '+n+' を「'+BST[st]+'」にしました（'+bdDone()+' / '+boards.b.length+'）',()=>{bstat.m[n]={st:old&&old.st||'no',ut:Date.now(),by:team?team.name:''};saveBs();drawBoards();teamTouch();if($('sheet').classList.contains('open'))renderList();});}
-function boardPop(x){follow=false;lastTouch=Date.now();goBtn();const st=bdSt(x.n),a=bstat.m[x.n],box=el('div',{cls:'pop'});box.append(el('b',{text:'掲示場 '+x.n+'　'+x.nm}),el('div',{cls:'st',text:(x.c?x.c+'コース '+x.o+'番目　':'')+(st?BST[st]+(a.by?'（'+a.by+'）':'')+' '+md(a.ut)+' '+hm(a.ut):'まだ')}));
-  ['done','ng','no'].forEach(k=>{if(k!==(st||'no'))box.append(el('button',{type:'button',text:k==='done'?'✓ 貼った':k==='ng'?'問題あり（板がない・貼れない）':'「まだ」にもどす',on:{click:()=>setBoard(x.n,k)}}));});
-  box.append(el('a',{href:'https://www.google.com/maps/dir/?api=1&destination='+x.la+','+x.lo,target:'_blank',rel:'noopener',text:'ここへの道をGoogleマップで見る'}));
-  L.popup({maxWidth:260}).setLatLng([x.la,x.lo]).setContent(box).openOn(map);}
+function actOpen(title,sub,btns){$('acT').textContent=title;$('acS').textContent=sub;const b=$('acB');b.textContent='';btns.forEach(q=>{if(!q)return;if(q.href)b.append(el('a',{href:q.href,target:'_blank',rel:'noopener',text:q.text,style:'display:block;text-align:center;padding:14px 0;font-weight:700;color:#0b57d0'}));
+    else b.append(el('button',{type:'button',text:q.text,style:q.main?'background:'+q.main+';color:#fff':'',on:{click:()=>{closeSheets();q.fn();}}}));});openSheet('actSheet');} // 印を押したときの操作は、下から出る画面で（大きなボタンで押しやすく）
+function boardPop(x){const st=bdSt(x.n),a=bstat.m[x.n];
+  actOpen('掲示場 '+x.n+'　'+x.nm,(x.c?x.c+'コース '+x.o+'番目　':'')+'いま：'+(st?BST[st]+(a.by?'（'+a.by+'）':'')+' '+md(a.ut)+' '+hm(a.ut):'まだ'),
+    [st!=='done'&&{text:'✓ 貼った',main:'#00796b',fn:()=>setBoard(x.n,'done')},st!=='ng'&&{text:'問題あり（板がない・貼れない）',fn:()=>setBoard(x.n,'ng')},st&&{text:'「まだ」にもどす',fn:()=>setBoard(x.n,'no')},{href:'https://www.google.com/maps/dir/?api=1&destination='+x.la+','+x.lo,text:'ここへの道をGoogleマップで見る'}]);}
 function drawBoards(){bdLayer.clearLayers();$('sBd').classList.toggle('on',!!prefs.bd);if(!prefs.bd)return;boards.b.forEach(x=>{const st=bdSt(x.n);
   const m=L.marker([x.la,x.lo],{icon:L.divIcon({className:'bdw',html:'<span class="bdi'+(st?' '+st:'')+'">'+(st==='done'?'✓':'')+x.n+'</span>',iconSize:[st==='done'?42:34,24],iconAnchor:[st==='done'?21:17,12]}),bubblingMouseEvents:false,keyboard:false});
   m.on('click',()=>boardPop(x));m.addTo(bdLayer);});}
@@ -877,7 +885,7 @@ function renderBoards(){const n=boards.b.length,dn=bdDone(),ng=boards.b.filter(x
   $('bdL').textContent=(boards.label||'')+'　※場所は選挙のたびに変わることがあります。告示のときの市の一覧で確かめてください';
   const gr=$('bdRows');gr.textContent='';const p=me?me.getLatLng():null,rest=boards.b.filter(x=>bdSt(x.n)!=='done').map(x=>({x,d:p?dist([p.lat,p.lng],[x.la,x.lo]):0})).sort((a,b)=>p?a.d-b.d:a.x.n-b.x.n);
   if(!rest.length){gr.append(el('div',{cls:'small',text:'ぜんぶ貼り終わりました'}));return;}
-  rest.slice(0,12).forEach(q=>{const x=q.x,b=el('button',{type:'button',on:{click:()=>{closeSheets();if(!prefs.bd){prefs.bd=1;savePrefs();drawBoards();}map.setView([x.la,x.lo],17,{animate:false});boardPop(x);}}});
+  rest.slice(0,12).forEach(q=>{const x=q.x,b=el('button',{type:'button',on:{click:()=>{closeSheets();if(!prefs.bd){prefs.bd=1;savePrefs();drawBoards();}follow=false;lastTouch=Date.now();goBtn();map.setView([x.la,x.lo],17,{animate:false});boardPop(x);}}});
     b.append(el('span',{text:(bdSt(x.n)==='ng'?'！':'')+x.n+'　'+x.nm+(x.c?'（'+x.c+'）':'')+(p?'　'+(q.d<1000?Math.round(q.d/10)*10+'m':(q.d/1000).toFixed(1)+'km'):'')}));gr.append(b);});
   if(rest.length>12)gr.append(el('div',{cls:'small',text:'ほか '+(rest.length-12)+'か所（'+(p?'近い順':'番号順')+'に12か所を出しています。地図の「掲示場」でぜんぶ見られます）'}));}
 $('sBd').addEventListener('click',()=>{prefs.bd=prefs.bd?0:1;savePrefs();drawBoards();toast(prefs.bd?'掲示場を地図に出しました（'+boards.b.length+'か所・'+(boards.label||'')+'）。印を押すと「貼った」を記録できます':'掲示場の印をかくしました');});
