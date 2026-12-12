@@ -77,7 +77,7 @@ h3{font-size:15px;margin:18px 0 6px}
 .acts button{display:block;width:100%;min-height:48px;margin-top:8px;border:0;border-radius:24px;background:#eeeef1;font-weight:700}
 .acts button.danger{background:#fff;border:2px solid #b3261e;color:#b3261e}
 .kinds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.sgi{border-radius:7px;color:#fff;font:800 14px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);background:#6a3fb5}.sgi.bad{background:#e8710a}.sgi .li{display:inline-block;transform:rotate(var(--nrot,0deg))}
+.sgi{display:block;box-sizing:border-box;width:100%;height:100%;border-radius:7px;color:#fff;font:800 14px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);background:#6a3fb5;transform:rotate(var(--nrot,0deg))}.sgi.bad{background:#e8710a}
 .kinds button{flex:1 0 28%;min-height:48px;border:2px solid var(--line);border-radius:24px;background:#fff;font-weight:700}
 .kinds button.on{border-color:var(--pink);background:#fde7ef;color:var(--pink)}
 #memo{width:100%;min-height:48px;font:inherit;font-size:16px;border:1px solid #c9c9cf;border-radius:12px;padding:0 12px}
@@ -101,7 +101,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .steps{margin:8px 0;padding-left:20px;font-size:14px;line-height:1.7}
 #seg{position:absolute;z-index:900;left:50%;transform:translateX(-50%);bottom:18px;display:flex;background:#fff;border-radius:22px;box-shadow:0 1px 6px rgba(0,0,0,.35);overflow:hidden}
 #seg button{min-height:42px;padding:0 12px;border:0;background:none;font-weight:800;font-size:14px;color:#4a4a50;white-space:nowrap}#sCar.on{background:#12804a;color:#fff}#sPost.on{background:#1558d6;color:#fff}#sBd{border-left:1px solid #ddd}#sBd.on{background:#00796b;color:#fff}
-.bdi{background:#fff;border:2px solid #00796b;color:#00796b;border-radius:6px;font:800 11px/18px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}.bdi.done{background:#00796b;color:#fff;border-color:#fff}.bdi.ng{background:#e8710a;color:#fff;border-color:#fff}.bdi .li{display:inline-block;transform:rotate(var(--nrot,0deg))}
+.bdw,.sgw{background:none;border:0}.bdi{display:block;box-sizing:border-box;width:100%;height:100%;background:#fff;border:2px solid #00796b;color:#00796b;border-radius:6px;font:800 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35);transform:rotate(var(--nrot,0deg))}.bdi.done{background:#00796b;color:#fff;border-color:#fff}.bdi.ng{background:#e8710a;color:#fff;border-color:#fff}
 #pAll{position:absolute;z-index:900;left:8px;bottom:72px;border:0;border-radius:24px;background:#1558d6;color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35);min-height:48px;padding:6px 16px;font-weight:800;font-size:15px;display:none}
 #next{position:absolute;z-index:900;left:8px;top:8px;max-width:calc(100% - 72px);border:0;border-radius:14px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35);min-height:48px;padding:6px 12px;text-align:left;font-weight:800;font-size:15px;display:none}
 #next small{display:block;font-weight:600;font-size:12px;color:var(--sub)}
@@ -194,7 +194,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   <p><b>位置情報について</b><br>どの行政区かの判定と記録は、この携帯の中だけで行います。地図の画像はOpenStreetMapから読みこみます。</p>
   <p><b>世帯数について</b><br>牛久市統計書の行政区別の世帯数（住民基本台帳・令和5年10月1日現在）です。刈谷・栄町・女化西は、統計書の区分から推定して当てはめています。「まわった範囲の世帯（めやす）」は、区の世帯数に、前を通った建物の割合をかけて足した数です（手で済にした区は全世帯）。建物には店や倉庫も入り、集合住宅も1つと数えるので、あくまで目安です。実際に声が届いた世帯の数ではありません。「つぎ」のおすすめは、近くて、まだまわっていない世帯が多い区を選んでいます。</p>
   <p class="small">街頭演説や車上での連呼ができる時間は、公職選挙法で午前8時から午後8時までとされています。くわしい決まりは選挙管理委員会にご確認ください。</p>
-  <p class="small">版：2026-12-12-8070c143<br><span id="bdiag"></span></p>
+  <p class="small">版：2026-12-12-5c9ac6b4<br><span id="bdiag"></span></p>
   <div class="acts"><button id="bretry" type="button">家のデータをもう一度読みこむ</button></div>
 </div></div>
 
@@ -233,7 +233,7 @@ const REACH=20,DONE_AT=0.3; // スピーカーが届く距離(m)と、自動で�
 const mkBits=()=>{const a=new Uint8Array(Math.ceil(NCELL/8));return{a,has:k=>!!(a[k>>3]&(1<<(k&7))),add:k=>{a[k>>3]|=1<<(k&7);},forEach(fn){for(let k=0;k<NCELL;k++)if(a[k>>3]&(1<<(k&7)))fn(k);}};};
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s);};
 const unb64=(s,a)=>{try{const bin=atob(s);if(bin.length!==a.length)return false;for(let i=0;i<bin.length;i++)a[i]|=bin.charCodeAt(i);return true;}catch(e){return false;}};
-const VER='2026-12-12-8070c143';
+const VER='2026-12-12-5c9ac6b4';
 let B=null,bldShown=false;const bTot={},bCovN={},DONE_B=0.7; // B＝建物のデータ（読みこめたら入る）。建物で数えられる区は「7割」、面積で数える区は「3割」で済
 const useB=no=>!!B&&bTot[no]>=5;
 const covOf=no=>useB(no)?((bCovN[no]||0)+(tXN[no]||0))/bTot[no]:(covN[no]||0)/(cellTot[no]||1);
@@ -843,7 +843,7 @@ function signPop(s){follow=false;lastTouch=Date.now();goBtn();const box=el('div'
   box.append(el('button',{type:'button',text:'この記録を消す（まちがえたとき）',on:{click:()=>setSign(s.id,{st:'del'})}}));
   L.popup({maxWidth:260}).setLatLng([s.lat,s.lng]).setContent(box).openOn(map);}
 function drawSigns(){sgLayer.clearLayers();signs.forEach(s=>{if(s.st!=='on'&&s.st!=='bad')return;
-  const m=L.marker([s.lat,s.lng],{icon:L.divIcon({className:'sgi'+(s.st==='bad'?' bad':''),html:s.k==='看板'?'<span class="li">看</span>':'<span class="li">ポ</span>',iconSize:[26,26],iconAnchor:[13,13]}),bubblingMouseEvents:false,keyboard:false});
+  const m=L.marker([s.lat,s.lng],{icon:L.divIcon({className:'sgw',html:'<span class="sgi'+(s.st==='bad'?' bad':'')+'">'+(s.k==='看板'?'看':'ポ')+'</span>',iconSize:[26,26],iconAnchor:[13,13]}),bubblingMouseEvents:false,keyboard:false});
   m.on('click',()=>signPop(s));m.addTo(sgLayer);});}
 function renderSigns(){const gr=$('sgRows');gr.textContent='';const act=signs.filter(s=>s.st!=='del'),c={on:0,bad:0,off:0};act.forEach(s=>{c[s.st]++;});
   $('sgH').textContent='看板・ポスター（設置中 '+c.on+'・要なおし '+c.bad+'・外した '+c.off+'）';
@@ -871,7 +871,7 @@ function boardPop(x){follow=false;lastTouch=Date.now();goBtn();const st=bdSt(x.n
   box.append(el('a',{href:'https://www.google.com/maps/dir/?api=1&destination='+x.la+','+x.lo,target:'_blank',rel:'noopener',text:'ここへの道をGoogleマップで見る'}));
   L.popup({maxWidth:260}).setLatLng([x.la,x.lo]).setContent(box).openOn(map);}
 function drawBoards(){bdLayer.clearLayers();$('sBd').classList.toggle('on',!!prefs.bd);if(!prefs.bd)return;boards.b.forEach(x=>{const st=bdSt(x.n);
-  const m=L.marker([x.la,x.lo],{icon:L.divIcon({className:'bdi'+(st?' '+st:''),html:'<span class="li">'+(st==='done'?'✓':'')+x.n+'</span>',iconSize:[st==='done'?36:30,22],iconAnchor:[15,11]}),bubblingMouseEvents:false,keyboard:false});
+  const m=L.marker([x.la,x.lo],{icon:L.divIcon({className:'bdw',html:'<span class="bdi'+(st?' '+st:'')+'">'+(st==='done'?'✓':'')+x.n+'</span>',iconSize:[st==='done'?42:34,24],iconAnchor:[st==='done'?21:17,12]}),bubblingMouseEvents:false,keyboard:false});
   m.on('click',()=>boardPop(x));m.addTo(bdLayer);});}
 function renderBoards(){const n=boards.b.length,dn=bdDone(),ng=boards.b.filter(x=>bdSt(x.n)==='ng').length;$('bdH').textContent='選挙ポスター掲示場（貼った '+dn+' / '+n+(ng?'・問題あり '+ng:'')+'）';
   $('bdL').textContent=(boards.label||'')+'　※場所は選挙のたびに変わることがあります。告示のときの市の一覧で確かめてください';
