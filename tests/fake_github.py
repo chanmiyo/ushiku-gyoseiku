@@ -15,7 +15,7 @@ class H(BaseHTTPRequestHandler):
     def do_OPTIONS(self): self._h(204)
     def auth(self):
         a=self.headers.get('Authorization','')
-        if a=='Bearer '+'t'*40 or a=='Bearer '+'w'*40: return a[-1]
+        if a=='Bearer github_pat_'+'t'*40 or a=='Bearer github_pat_'+'w'*40: return a[-1]
         self._h(401,{'message':'Bad credentials'}); return None
     def do_GET(self):
         p=self.path.split('?')[0]
@@ -29,7 +29,7 @@ class H(BaseHTTPRequestHandler):
         base='/repos/tester/ushiku-gyoseiku-team/contents/members'
         if p==base:
             if not FILES: return self._h(404,{'message':'Not Found'})
-            lst=[{'name':n,'sha':sha(c)} for n,c in sorted(FILES.items())]; et='"'+sha(json.dumps(lst).encode())+'"'
+            lst=[{'name':n,'sha':sha(c),'size':len(c)} for n,c in sorted(FILES.items())]; et='"'+sha(json.dumps(lst).encode())+'"'
             if self.headers.get('If-None-Match')==et: return self._h(304,None,{'ETag':et})
             return self._h(200,lst,{'ETag':et})
         if p.startswith(base+'/'):
@@ -49,4 +49,12 @@ class H(BaseHTTPRequestHandler):
             if b['sha']!=sha(FILES[n]): return self._h(409,{'message':'conflict'})
         new=n not in FILES; FILES[n]=base64.b64decode(b['content']); PUTS[0]+=1
         self._h(201 if new else 200,{'content':{'name':n,'sha':sha(FILES[n])}})
+def do_DELETE(self):
+    if not self.auth(): return
+    base='/repos/tester/ushiku-gyoseiku-team/contents/members/'; n=self.path[len(base):]
+    raw=self.rfile.read(int(self.headers.get('Content-Length','0') or 0)); b=json.loads(raw or b'{}')
+    if n not in FILES: return self._h(404,{})
+    if b.get('sha')!=sha(FILES[n]): return self._h(409,{})
+    del FILES[n]; self._h(200,{'commit':{}})
+H.do_DELETE=do_DELETE
 ThreadingHTTPServer(('127.0.0.1',8768),H).serve_forever()

@@ -28,14 +28,14 @@ async def main():
         # リーダー：チームを作る
         await pg.click('#list'); await pg.wait_for_timeout(300); await pg.click('#teamCard'); await pg.wait_for_timeout(300)
         await pg.click('#teamBody summary'); await pg.wait_for_timeout(200)
-        await pg.fill('#teamBody details input[type=password]','w'*40); await pg.fill('#teamBody details input[type=text]','みよ')
+        await pg.fill('#teamBody details input[type=password]','github_pat_'+'w'*40); await pg.fill('#teamBody details input[type=text]','みよ')
         await pg.click('#teamBody details button'); await pg.wait_for_timeout(1500)
         chk('ほかの置き場所もあけられるカギは、注意を出して止める','ほかの非公開の置き場所' in await pg.inner_text('#toastT'),(await pg.inner_text('#toastT'))[:40])
         chk('まだチームはできていない',await pg.evaluate('()=>!T.team()'))
-        await pg.fill('#teamBody details input[type=password]','x'*40); await pg.click('#teamBody details button'); await pg.wait_for_timeout(1200)
+        await pg.fill('#teamBody details input[type=password]','github_pat_'+'x'*40); await pg.click('#teamBody details button'); await pg.wait_for_timeout(1200)
         chk('使えないカギははじく','使えません' in await pg.inner_text('#toastT'),(await pg.inner_text('#toastT'))[:30])
         await pg.reload(); await pg.wait_for_timeout(3000); chk('読み直すと、チームづくりの続きが自動で出る',await pg.is_visible('#teamBody details input[type=password]'))
-        await pg.fill('#teamBody details input[type=password]','t'*40); await pg.fill('#teamBody details input[type=text]','みよ')
+        await pg.fill('#teamBody details input[type=password]','github_pat_'+'t'*40); await pg.fill('#teamBody details input[type=text]','みよ')
         await pg.click('#teamBody details button'); await pg.wait_for_timeout(3000)
         chk('チームを作れる',await pg.evaluate('()=>!!T.team()&&T.team().lead===1'),await pg.inner_text('#toastT'))
         st=json.load(urllib.request.urlopen('http://localhost:8768/_state')); chk('自分の記録が置き場所に送られる',len(st['files'])==1,st)
@@ -82,6 +82,26 @@ async def main():
         p1=json.load(urllib.request.urlopen('http://localhost:8768/_state'))['puts']; chk('変化がなければ送り直さない',p0==p1,(p0,p1))
         await pg2.reload(); await pg2.wait_for_timeout(3000); chk('読み直しても、仲間の家が残る',await pg2.evaluate('()=>T.tcov().size')==nA)
         # 全消去しても、チームの設定と仲間の記録は残る
+        # 送信が通信で落ちても、あとで送り直す
+        await pg2.click('#sheet [data-close]') if await pg2.is_visible('#sheet [data-close]') else None
+        await ctx2.route('**/contents/members/d_*',lambda r: r.abort() if r.request.method=='PUT' else r.continue_())
+        h2=await pg2.evaluate("()=>{const B=T.B();return [B.ll[0]/1e5,B.ll[1]/1e5]}")
+        await pg2.evaluate(REC); await pg2.wait_for_timeout(300)
+        for i in range(30):
+            await ctx2.set_geolocation({'latitude':C[2][0],'longitude':C[2][1]-0.0035+i*0.000123,'accuracy':8}); await pg2.wait_for_timeout(100)
+        await pg2.evaluate(REC); await pg2.wait_for_timeout(2500)
+        nb=await pg2.evaluate('()=>T.bcov().size'); await ctx2.unroute('**/contents/members/d_*')
+        await pg2.evaluate('()=>T.sync(2)'); await pg2.wait_for_timeout(2500); await pg.evaluate('()=>T.sync(2)'); await pg.wait_for_timeout(2500)
+        tx=await pg.inner_text('#teamBody') if await pg.is_visible('#teamBody') else ''
+        got=await pg.evaluate("()=>{const p=T.peers();return Object.values(p).map(x=>x.pass.length/2)}"); chk('送信が落ちても、あとで送り直される',nb>0 and nb in got,(nb,got))
+        # 仲間の分で、自分の携帯の「済」は保存されない
+        dn=await pg.evaluate("()=>Object.values(JSON.parse(localStorage.getItem('gyoseiku.visits.v1')||'{\"visits\":{}}').visits).filter(v=>v&&!v.off&&v.by==='auto').length")
+        chk('仲間の分だけでは、済が保存されない',dn==0,dn)
+        # 抜けると、置き場所の自分の分も消える
+        await pg2.evaluate("()=>document.querySelectorAll('.sheet.open').forEach(s=>s.classList.remove('open'))"); await pg2.click('#list'); await pg2.wait_for_timeout(200); await pg2.click('#teamCard'); await pg2.wait_for_timeout(300)
+        print('B sheet:',await pg2.evaluate("()=>[...document.querySelectorAll('.sheet.open')].map(s=>s.id).join(',')+' | '+document.getElementById('teamBody').innerText.slice(0,120)"),errs)
+        lv=pg2.locator("#teamBody button:has-text('チームから抜ける')"); await lv.click(); await pg2.wait_for_timeout(300); await pg2.locator("#teamBody button.danger").click(); await pg2.wait_for_timeout(2500)
+        st=json.load(urllib.request.urlopen('http://localhost:8768/_state')); chk('抜けると、置き場所の自分の分も消える',len(st['files'])==1,st['files'])
         chk('エラーなし',not errs,errs); await b.close()
     print('RESULT ok=%d ng=%d'%(len(ok),len(ng)),ng); sys.exit(1 if ng else 0)
 asyncio.run(main())

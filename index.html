@@ -181,7 +181,7 @@ h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   <p><b>位置情報について</b><br>どの行政区かの判定と記録は、この携帯の中だけで行います。地図の画像はOpenStreetMapから読みこみます。</p>
   <p><b>世帯数について</b><br>牛久市統計書の行政区別の世帯数（住民基本台帳・令和5年10月1日現在）です。刈谷・栄町・女化西は、統計書の区分から推定して当てはめています。「まわった範囲の世帯（めやす）」は、区の世帯数に、前を通った建物の割合をかけて足した数です（手で済にした区は全世帯）。建物には店や倉庫も入り、集合住宅も1つと数えるので、あくまで目安です。実際に声が届いた世帯の数ではありません。「つぎ」のおすすめは、近くて、まだまわっていない世帯が多い区を選んでいます。</p>
   <p class="small">街頭演説や車上での連呼ができる時間は、公職選挙法で午前8時から午後8時までとされています。くわしい決まりは選挙管理委員会にご確認ください。</p>
-  <p class="small">版：2026-12-12-7533533e<br><span id="bdiag"></span></p>
+  <p class="small">版：2026-12-12-da29955f<br><span id="bdiag"></span></p>
   <div class="acts"><button id="bretry" type="button">家のデータをもう一度読みこむ</button></div>
 </div></div>
 
@@ -220,10 +220,11 @@ const REACH=20,DONE_AT=0.3; // スピーカーが届く距離(m)と、自動で�
 const mkBits=()=>{const a=new Uint8Array(Math.ceil(NCELL/8));return{a,has:k=>!!(a[k>>3]&(1<<(k&7))),add:k=>{a[k>>3]|=1<<(k&7);},forEach(fn){for(let k=0;k<NCELL;k++)if(a[k>>3]&(1<<(k&7)))fn(k);}};};
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s);};
 const unb64=(s,a)=>{try{const bin=atob(s);if(bin.length!==a.length)return false;for(let i=0;i<bin.length;i++)a[i]|=bin.charCodeAt(i);return true;}catch(e){return false;}};
-const VER='2026-12-12-7533533e';
+const VER='2026-12-12-da29955f';
 let B=null,bldShown=false;const bTot={},bCovN={},DONE_B=0.7; // B＝建物のデータ（読みこめたら入る）。建物で数えられる区は「7割」、面積で数える区は「3割」で済
 const useB=no=>!!B&&bTot[no]>=5;
 const covOf=no=>useB(no)?((bCovN[no]||0)+(tXN[no]||0))/bTot[no]:(covN[no]||0)/(cellTot[no]||1);
+const covMine=no=>useB(no)?(bCovN[no]||0)/bTot[no]:(covN[no]||0)/(cellTot[no]||1); // 自分の分だけ
 const thr=no=>useB(no)?DONE_B:DONE_AT;
 const pctOf=no=>{const c=covOf(no);return c>0?Math.max(1,Math.round(100*c)):0;};
 const progOf=no=>isDone(no)?1:Math.min(1,covOf(no)/thr(no)); // 済までの進み具合（0〜1）
@@ -246,7 +247,7 @@ let tDay=dayKey(),track=cleanTrack(LS.get(TK(tDay),null));
 const savePrefs=()=>LS.set(PK,prefs);
 // ポスティング（配った家）。遊説とは別に数える
 const PKY='gyoseiku.post.v1',D0=Date.parse('2026-01-01T00:00:00'),dayNo=()=>Math.round((Date.parse(dayKey()+'T00:00:00')-D0)/864e5);
-let post=new Map(),pLost=[],pcand=new Set(),recMode=prefs.mode==='post'?'post':'car',bIxC=null;const pN={};
+let post=new Map(),pLost=[],pcand=new Set(),recMode=prefs.recM==='post'?'post':'car',bIxC=null;const pN={};
 const PM=()=>prefs.mode==='post';
 let tcov=new Set(),tpost=new Set();const tXN={},tPX={}; // 仲間が通った家・配った家（自分の分と重ならない数を区ごとに持つ）
 const carSegs=segs=>segs.filter(s=>s.m!=='p'),postSegs=segs=>segs.filter(s=>s.m==='p');
@@ -255,7 +256,7 @@ const carSegs=segs=>segs.filter(s=>s.m!=='p'),postSegs=segs=>segs.filter(s=>s.m=
 LS.del('gyoseiku.cover.v1'); // 前の版（約125mのマス）の記録は使わない。走った線から作り直す
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 
-const isDone=no=>{const v=visits.visits[no];return !!v&&!v.off;};
+const isDone=no=>{const v=visits.visits[no];if(v)return !v.off;return (tXN[no]||0)>0&&useB(no)&&covOf(no)>=DONE_B;}; // 仲間と合わせて7割をこえた区は、保存せずに表示だけ済にする
 const doneCount=()=>DATA.features.filter(f=>isDone(f.properties.no)).length;
 
 // ---------- 地図 ----------
@@ -379,17 +380,17 @@ function start(){
 }
 function stop(){if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null;}}
 // 地図の向き：進む向きを上にするときは、地図の入れものを大きな正方形にして、まるごと回す
-let rot=0,hupOn=false,head=null,hdP=null,swipeSaid=false;
-function layoutMap(){const w=$('mapWrap'),m=$('map'),W=w.clientWidth,H=w.clientHeight;if(!W||!H)return;
+let rot=0,hupOn=false,head=null,hdP=null,hdT=0,swipeSaid=false;
+let lmKey='';function layoutMap(){const w=$('mapWrap'),m=$('map'),W=w.clientWidth,H=w.clientHeight;if(!W||!H)return;const key=W+'x'+H+(hupOn?'r':'');if(key===lmKey)return;lmKey=key;
   if(hupOn){const D=Math.ceil(Math.hypot(W,H))+2;m.style.width=m.style.height=D+'px';m.style.left=Math.round((W-D)/2)+'px';m.style.top=Math.round((H-D)/2)+'px';}
   else{m.style.width=m.style.height='100%';m.style.left=m.style.top='0';}
-  map.invalidateSize({pan:false});if(follow&&me)map.panTo(me.getLatLng(),{animate:false});}
+  const c0=map.getCenter();map.invalidateSize({pan:false});map.setView(follow&&me?me.getLatLng():c0,map.getZoom(),{animate:false});}
 function setRot(deg){const m=$('map');if(deg===null){rot=0;}else{let d=((-deg-rot)%360+540)%360-180;if(Math.abs(d)<4&&rot!==0)return;rot+=d;}
   m.style.transform=rot?'rotate('+rot+'deg)':'';m.style.setProperty('--nrot',(-rot)+'deg');$('north').firstChild.style.transform='rotate('+rot+'deg)';}
 function applyHup(){const on=!!prefs.hup&&follow&&watch!==null;
   if(on!==hupOn){hupOn=on;$('map').classList.toggle('turn',false);if(!on)setRot(null);layoutMap();if(on){map.dragging.disable();if(head!=null)setRot(head);}else map.dragging.enable();$('north').style.display=on?'block':'none';setTimeout(()=>$('map').classList.toggle('turn',hupOn),80);}}
 function setHead(lat,lng,p){let h=null;const c=p&&p.coords;if(c&&typeof c.heading==='number'&&isFinite(c.heading)&&c.speed>1)h=c.heading;
-  if(!hdP)hdP=[lat,lng];else{const d=dist(hdP,[lat,lng]);if(d>=10){if(h==null&&d<200){const y=Math.sin((lng-hdP[1])*Math.PI/180)*Math.cos(lat*Math.PI/180),x=Math.cos(hdP[0]*Math.PI/180)*Math.sin(lat*Math.PI/180)-Math.sin(hdP[0]*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.cos((lng-hdP[1])*Math.PI/180);h=(Math.atan2(y,x)*180/Math.PI+360)%360;}hdP=[lat,lng];}}
+  const acc=(c&&c.accuracy)||0,now=Date.now();if(!hdP){hdP=[lat,lng];hdT=now;}else{const d=dist(hdP,[lat,lng]);if(d>=Math.max(12,acc*1.5)){if(h==null&&d<200&&d/Math.max(1,(now-hdT)/1000)>0.7){const y=Math.sin((lng-hdP[1])*Math.PI/180)*Math.cos(lat*Math.PI/180),x=Math.cos(hdP[0]*Math.PI/180)*Math.sin(lat*Math.PI/180)-Math.sin(hdP[0]*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.cos((lng-hdP[1])*Math.PI/180);h=(Math.atan2(y,x)*180/Math.PI+360)%360;}hdP=[lat,lng];hdT=now;}}
   if(h!=null){head=h;if(hupOn)setRot(h);}}
 {const m2c=map.mouseEventToContainerPoint.bind(map); // 回しているあいだも、タップした場所が正しく伝わるようにする
   map.mouseEventToContainerPoint=e=>{if(!rot)return m2c(e);const r=$('map').getBoundingClientRect(),a=-rot*Math.PI/180,dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),sz=map.getSize();return L.point(sz.x/2+dx*Math.cos(a)-dy*Math.sin(a),sz.y/2+dx*Math.sin(a)+dy*Math.cos(a));};
@@ -428,7 +429,7 @@ function setRec(on){recOn=on;cand=null;ecand=null;lastPt=null;prefs.rec=on?Date.
   if(!on){saveTrack(true);try{if(wl)wl.release();}catch(e){}wl=null;teamSync(2);}
   recBtn();}
 $('rec').addEventListener('click',()=>{if(recOn){setRec(false);toast('記録を止めました');return;}openSheet('modeSheet');});
-async function beginRec(m){closeSheets();recMode=m;setMode(m);setRec(true);follow=true;start();await keepAwake();
+async function beginRec(m){closeSheets();recMode=m;prefs.recM=m;setMode(m);setRec(true);follow=true;start();await keepAwake();
   if(m==='post'){if(me)map.setView(me.getLatLng(),Math.max(map.getZoom(),18));toast(B?'ポスティングの記録をはじめました。歩いた道ぞいの家に青い輪が出ます。配った家をタップしてください':'家のデータがまだ読みこめていないため、ポスティングは記録できません。「くわしく」から読みこみ直してください');}
   else toast('記録をはじめました。走った線のまわりを「まわった範囲」として数えます。'+(wl?'画面を開いている間だけ記録します':'画面が消えると止まるので、つけたままにしてください'));}
 $('mCar').addEventListener('click',()=>beginRec('car'));$('mPost').addEventListener('click',()=>beginRec('post'));
@@ -455,7 +456,7 @@ function addPt(lat,lng){
   lastPt=ll;lastPtT=now;dirty++;saveTrack(false);
 }
 function autoDone(nos,by,msg){
-  const todo=nos.filter(no=>{if(isDone(no))return false;const v=visits.visits[no];return !(v&&v.off&&(dayKey(new Date(v.t))===dayKey()||covOf(no)<(v.c==null?1:v.c)+0.1));}); // 手で外した区は、そのあと1割ぶん多くまわるまで戻さない
+  const todo=nos.filter(no=>{const v=visits.visits[no];if(v&&!v.off)return false;return !(v&&v.off&&(dayKey(new Date(v.t))===dayKey()||covOf(no)<(v.c==null?1:v.c)+0.1));}); // 手で外した区は、そのあと1割ぶん多くまわるまで戻さない
   if(!todo.length)return;todo.forEach(no=>setDone(no,true,by));toast(msg,()=>todo.forEach(no=>setDone(no,false)));}
 let prevFix=null,prevFixT=0;
 function record(lat,lng,acc,j){
@@ -473,7 +474,7 @@ function record(lat,lng,acc,j){
   mark(lat,lng);prevFix=ll;prevFixT=now;
   if(bldShown)dots.forEach(i=>addDot(i,true));
   if(!nos.size)return;
-  nos.forEach(no=>{refresh(no);if(!isDone(no)&&covOf(no)>=thr(no))autoDone([no],'auto','✓ '+label(no)+' を済にしました（'+(useB(no)?'家の':'道のまわりの')+Math.round(thr(no)*100)+'%をまわりました）');});
+  nos.forEach(no=>{refresh(no);if(!isDone(no)&&covMine(no)>=thr(no))autoDone([no],'auto','✓ '+label(no)+' を済にしました（'+(useB(no)?'家の':'道のまわりの')+Math.round(thr(no)*100)+'%をまわりました）');});
   if(hereNo!=null&&nos.has(hereNo)&&hereJ&&lastFix){paintHere();updNext();}
 }
 drawTrack();
@@ -483,11 +484,11 @@ const BZ=16,DEVOK=location.hostname==='localhost'||location.hostname==='127.0.0.
   BLD_URL=(DEVOK&&(LS.get('gyoseiku.dev',{})||{}).bld)||'https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/{z}/{x}/{y}.pbf';
 const rbOf=acc=>acc<=15?27:acc<=25?22:0; // 家を数える距離(m)。位置の誤差が大きいほど短くし、25mをこえたら数えない
 const BKEY='bld.v2',BK2='gyoseiku.bcov.v2',BK3='gyoseiku.bcov.v3';LS.del('gyoseiku.bcov.v1');
-let bLost=[]; // いまの建物の表に見つからなかった場所（捨てずに持っておく）
+let lastBK=null,bLost=[]; // いまの建物の表に見つからなかった場所（捨てずに持っておく）
 const decB=s=>{try{const bin=atob(s);if(bin.length%8||bin.length>4e6)return null;const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Int32Array(u.buffer);}catch(e){return null;}};
 const encKeys=a=>b64(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));
 function saveB(){const a=new Int32Array(bcov.size*2+bLost.length);let j=0;bcov.forEach(i=>{a[j++]=B.ll[2*i];a[j++]=B.ll[2*i+1];});bLost.forEach(v=>{a[j++]=v;});
-  if(LS.set(BK3,{v:3,k:encKeys(a)}))LS.del(BK2);bDirty=false;lastBS=Date.now();teamTouch();}
+  const k=encKeys(a);if(LS.set(BK3,{v:3,k})){LS.del(BK2);bDirty=false;}lastBS=Date.now();if(k!==lastBK){lastBK=k;teamTouch();}}
 let bcov=new Set(),bHash=new Map(),bDirty=false,lastBS=0,bBusy=false,drawnBB=null,drawnZ=-1;
 const bInfo={state:'まだ読みこんでいません',done:0,total:0,fail:0,err:'',names:[],n:0,raw:0}; // 「くわしく」に出す、読みこみのようす
 const bDiag=()=>{$('bdiag').textContent='家のデータ：'+bInfo.state+(B?'（建物 '+fmt(B.no.length)+(B.miss&&B.miss.length?'、まだ読めていない所 '+B.miss.length:'')+'）':'')+(bInfo.total?'　今回：'+bInfo.done+'/'+bInfo.total+'、失敗 '+bInfo.fail:'')+(bInfo.err?'　エラー：'+bInfo.err:'')+(bInfo.names.length?'　レイヤ：'+bInfo.names.slice(0,30).join(','):'');};
@@ -528,15 +529,15 @@ function eachTrackPt(segs,fn){segs.forEach(s=>{let pv=null;s.p.forEach(q=>{const
   fn(c[0],c[1]);pv=c;});});}
 const bKey=i=>B.ll[2*i]+','+B.ll[2*i+1];
 function recheckDone(){ // 家のデータが入ったら、自動の済を家の基準で見直す
-  if(!prefs.mig4){let ch=false;for(const no of Object.keys(visits.visits)){const v=visits.visits[no];if(v&&!v.off&&(v.by==='auto'||v.by==='edge')&&useB(no)&&covOf(no)<DONE_B){delete visits.visits[no];ch=true;}}
+  if(!prefs.mig4){let ch=false;for(const no of Object.keys(visits.visits)){const v=visits.visits[no];if(v&&!v.off&&(v.by==='auto'||v.by==='edge')&&useB(no)&&covMine(no)<DONE_B){delete visits.visits[no];ch=true;}}
     if(ch)LS.set(VK,visits);prefs.mig4=1;savePrefs();}
-  const up=DATA.features.map(f=>f.properties.no).filter(no=>!isDone(no)&&covOf(no)>=thr(no));
+  const up=DATA.features.map(f=>f.properties.no).filter(no=>!(visits.visits[no]&&!visits.visits[no].off)&&covMine(no)>=thr(no));
   if(up.length)autoDone(up,'auto',up.length===1?'✓ '+label(up[0])+' を済にしました':'✓ '+up.length+'区を済にしました');}
 function rebuildB(){bcov=new Set();const st=LS.get(BK2,null),s3=LS.get(BK3,null),a=s3&&s3.v===3&&typeof s3.k==='string'?decB(s3.k):null,src=a||(bLost.length?bLost:null),lost=[];
   if(st&&st.at===B.at&&Array.isArray(st.c))st.c.forEach(i=>{if(Number.isInteger(i)&&i>=0&&i<B.no.length)bcov.add(i);}); // 前の版の控え
   if(src){const ix=bIndex(); // 場所で引きつぐ（建物のデータを取り直しても消えない）
     for(let j=0;j+1<src.length;j+=2){const i=ix.get(src[j]+','+src[j+1]);if(i!=null)bcov.add(i);else if(lost.length<80000)lost.push(src[j],src[j+1]);}}
-  bLost=lost;
+  bLost=lost;lastBK=s3&&typeof s3.k==='string'&&!lost.length?s3.k:null;
   if(!a||prefs.bRecount)LS.keys().forEach(k=>{if(k.indexOf('gyoseiku.track.')!==0)return;eachTrackPt(carSegs(cleanTrack(LS.get(k,null)).segs),(la,lo)=>markB(la,lo,bcov,27));});
   for(const no of Object.keys(bCovN))delete bCovN[no];bcov.forEach(i=>{const no=B.no[i];bCovN[no]=(bCovN[no]||0)+1;});
   if(prefs.bRecount){delete prefs.bRecount;savePrefs();}saveB();rebuildPost();teamApply(true);DATA.features.forEach(x=>refresh(x.properties.no));recheckDone();count();drawnBB=null;drawB();}
@@ -552,10 +553,10 @@ function drawB(){ // 地図を大きくしたとき（ズーム15以上）だけ
   if(!bldShown){bldLayer.clearLayers();drawnBB=null;if(map.hasLayer(bldLayer))map.removeLayer(bldLayer);return;}
   if(drawnBB&&drawnZ===map.getZoom()&&drawnBB.contains(map.getBounds()))return; // 前に描いた範囲の中なら、描き直さない
   bldLayer.clearLayers();if(!map.hasLayer(bldLayer))bldLayer.addTo(map);
-  const bb=map.getBounds().pad(.5),s=bb.getSouth()*1e5,n=bb.getNorth()*1e5,w=bb.getWest()*1e5,e=bb.getEast()*1e5;drawnBB=bb;drawnZ=map.getZoom();let c=0;
+  const bb=map.getBounds().pad(hupOn?.1:.5),s=bb.getSouth()*1e5,n=bb.getNorth()*1e5,w=bb.getWest()*1e5,e=bb.getEast()*1e5;drawnBB=bb;drawnZ=map.getZoom();let c=0;
   const vb=map.getBounds(),vs=vb.getSouth()*1e5,vn=vb.getNorth()*1e5,vw=vb.getWest()*1e5,ve=vb.getEast()*1e5,inV=(la,lo)=>la>=vs&&la<=vn&&lo>=vw&&lo<=ve;
   for(let pass=0;pass<2;pass++)for(let i=0;i<B.no.length&&c<9000;i++){const la=B.ll[2*i],lo=B.ll[2*i+1];if(la<s||la>n||lo<w||lo>e||inV(la,lo)!==(pass===0))continue;addDot(i,bcov.has(i)||tcov.has(i));c++;} // 見えている所を先に
-  if(c>=9000)drawnBB=null;}
+  if(c>=9000)drawnBB=vb;}
 map.on('moveend',drawB);
 // ---------- ポスティング（配った家） ----------
 const bIndex=()=>{if(!bIxC){bIxC=new Map();for(let i=0;i<B.no.length;i++)bIxC.set(bKey(i),i);}return bIxC;};
@@ -566,8 +567,8 @@ function rebuildPost(){post=new Map();const st=LS.get(PKY,null),a=st&&st.v===1&&
   pLost=lost;for(const no of Object.keys(pN))delete pN[no];post.forEach((d,i)=>{const no=B.no[i];pN[no]=(pN[no]||0)+1;});
   pcand=new Set();const tmp=new Set();eachTrackPt(postSegs(track.segs),(la,lo)=>markB(la,lo,tmp,15));tmp.forEach(i=>{if(!post.has(i))pcand.add(i);});pBtn();}
 function pBtn(){const b=$('pAll'),n=PM()&&B?pcand.size:0;b.style.display=n?'block':'none';b.textContent='輪の家 '+n+'けんを ぜんぶ配った';}
-function setPost(list,on){list.forEach(i=>{const no=B.no[i];if(on){if(!post.has(i)){post.set(i,dayNo());pN[no]=(pN[no]||0)+1;}pcand.delete(i);}else if(post.has(i)){post.delete(i);pN[no]=Math.max(0,(pN[no]||0)-1);}});
-  savePost();teamApply(false);drawnBB=null;drawB();pBtn();updNext();teamTouch();}
+function setPost(list,on){list.forEach(i=>{const no=B.no[i];if(on){if(!post.has(i)){post.set(i,dayNo());pN[no]=(pN[no]||0)+1;if(tpost.has(i)&&tPX[no]>0)tPX[no]--;}pcand.delete(i);}else if(post.has(i)){post.delete(i);pN[no]=Math.max(0,(pN[no]||0)-1);if(tpost.has(i))tPX[no]=(tPX[no]||0)+1;}});
+  savePost();drawnBB=null;drawB();pBtn();updNext();teamTouch();}
 function setMode(m){prefs.mode=m==='post'?'post':'car';savePrefs();if(B){drawnBB=null;drawB();}pBtn();updNext();if($('sheet').classList.contains('open'))renderList();}
 function postTap(e){if(!PM()||!B||!bldShown)return false;const p=e.containerPoint,cy=Math.floor(e.latlng.lat*2400),cx=Math.floor(e.latlng.lng*1600);let bi=-1,bd=30;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=bHash.get((cy+dy)+'/'+(cx+dx));if(a)a.forEach(i=>{const d=p.distanceTo(map.latLngToContainerPoint([B.ll[2*i]/1e5,B.ll[2*i+1]/1e5]));if(d<bd){bd=d;bi=i;}});}
@@ -627,10 +628,10 @@ function todaySets(){ // きょう通った家（tb）と、出発・到着300m�
 // ---------- チームで記録を合わせる（リーダーのGitHubの非公開の置き場所を、暗号にして使う） ----------
 // 設定は「gyoseiku.」で始まらない名前にしまう（バックアップのファイルに合いカギをまぜない・全消去で消さない）
 const TKEY='gyk-team.cfg',GH=(DEVOK&&(LS.get('gyoseiku.dev',{})||{}).gh)||'https://api.github.com',TREPO='ushiku-gyoseiku-team';
-let team=LS.get(TKEY,null),peers={},tBusy=false,tStat={s:'',at:0},joinCode='';
+let team=LS.get(TKEY,null),peers={},tBusy=false,tStat={s:'',at:0},joinCode='',tGen=0,tUnread=0;const tBad={};
 if(team&&!(team.o&&team.r&&team.t&&team.k&&team.id))team=null;
 const saveTeam=()=>LS.set(TKEY,team);
-function teamTouch(){if(team&&!team.dirty){team.dirty=1;saveTeam();}}
+function teamTouch(){tGen++;if(team&&!team.dirty){team.dirty=1;saveTeam();}}
 const b64u={enc:s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec:s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))))};
 const bytesOf=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;};
 // 家の場所の集まりを小さく詰める：市のまわりの枠の中の番号にして、小さい順にならべ、差だけを書く
@@ -664,33 +665,35 @@ async function teamSync(mode){if(!team||tBusy||navigator.onLine===false||!crypto
   try{
     if(needGet){const r=await ghCall(tPath(''),{etag:team.etag});
       if(r.s===401||r.s===403){team.wait=now+9e5;saveTeam();tSay(r.s===401?'auth':'err');return;}
-      if(r.s===200&&Array.isArray(r.body)){let ch=false;const seen={};
-        for(const it of r.body){const m=/^(d_[a-z0-9]{6,16})\.json$/.exec(it&&it.name||'');if(!m||r.body.length>60)continue;const id=m[1];seen[id]=1;
-          if(id===team.id){team.sha=it.sha;continue;}if(peers[id]&&peers[id].sha===it.sha)continue;
-          try{const f=await ghCall(tPath(it.name),{raw:true});if(f.s!==200)continue;const o=await unseal(f.body);
-            if(!o||o.app!=='gyk-team'||o.v!==1||o.id!==id||!(o.at<Date.now()+864e5))continue;const pass=unpackSet(o.pass),po=unpackSet(o.post);if(!pass||!po)continue;
-            peers[id]={sha:it.sha,name:String(o.name||'').slice(0,12)||'なまえなし',at:+o.at||0,pass,post:po};ch=true;}catch(e){}}
-        Object.keys(peers).forEach(id=>{if(!seen[id]){delete peers[id];ch=true;}});
-        team.etag=r.etag||'';if(ch){try{await idb.set('team.peers',peers);}catch(e){}teamApply(true);}}
-      else if(r.s===404){if(Object.keys(peers).length){peers={};try{await idb.set('team.peers',peers);}catch(e){}teamApply(true);}team.etag='';}
+      if(r.s===200&&Array.isArray(r.body)){let ch=false,un=0;const seen={},list=r.body.filter(it=>it&&/^d_[a-z0-9]{6,16}\.json$/.test(it.name||'')&&!(it.size>4e5));
+        if(list.length<=60){ // 多すぎるときは、いまの控えをそのまま使う（消さない）
+          for(const it of list){const id=it.name.slice(0,-5);seen[id]=1;
+            if(id===team.id){team.sha=it.sha;continue;}if(peers[id]&&peers[id].sha===it.sha)continue;if(tBad[id]===it.sha){un++;continue;}
+            try{const f=await ghCall(tPath(it.name),{raw:true});if(f.s!==200)continue;const o=await unseal(f.body);
+              if(!o||o.app!=='gyk-team'||o.v!==1||o.id!==id||!(o.at<Date.now()+864e5))throw 0;const pass=unpackSet(o.pass),po=unpackSet(o.post);if(!pass||!po)throw 0;
+              peers[id]={sha:it.sha,name:String(o.name||'').slice(0,12)||'なまえなし',at:+o.at||0,pass,post:po};ch=true;}catch(e){tBad[id]=it.sha;un++;}} // 読めないファイルは、変わるまで取りにいかない
+          Object.keys(peers).forEach(id=>{if(!seen[id]){delete peers[id];ch=true;}});if(!seen[team.id])team.sha='';tUnread=un;
+          if(ch){try{await idb.set('team.peers',peers);}catch(e){}teamApply(true);}}
+        team.etag=r.etag||'';}
+      else if(r.s===404){if(Object.keys(peers).length){peers={};try{await idb.set('team.peers',peers);}catch(e){}teamApply(true);}team.etag='';team.sha='';}
       else if(r.s!==304){team.wait=now+12e4;saveTeam();tSay('err');return;}
       team.lastGet=Date.now();saveTeam();}
-    if(needPut){if(bDirty)saveB();team.seq=(team.seq||0)+1;
+    if(needPut){if(bDirty)saveB();team.seq=(team.seq||0)+1;const gen=tGen; // 送っている間に変わった分は、次にまた送る
       const content=btoa(await seal({app:'gyk-team',v:1,id:team.id,name:team.name,seq:team.seq,at:Date.now(),pass:packSet(myPairs(bcov,bLost,2)),post:packSet(myPairs(post,pLost,3))}));
-      team.dirty=0;let ok=false;
+      let ok=false;
       for(let n=0;n<3&&!ok;n++){const body={message:'sync',content};if(team.sha)body.sha=team.sha;
         const r=await ghCall(tPath(team.id+'.json'),{method:'PUT',body});
         if((r.s===200||r.s===201)&&r.body&&r.body.content){team.sha=r.body.content.sha;ok=true;}
         else if(r.s===409||r.s===422){await new Promise(z=>setTimeout(z,1500+Math.random()*3000));const g=await ghCall(tPath(team.id+'.json'));team.sha=g.s===200&&g.body&&g.body.sha?g.body.sha:'';}
-        else if(r.s===401){team.dirty=1;saveTeam();tSay('auth');return;}else break;}
+        else if(r.s===401){saveTeam();tSay('auth');return;}else break;}
       if(!ok){team.dirty=1;team.wait=Date.now()+12e4;saveTeam();tSay('err');return;}
-      team.lastPut=Date.now();team.etag='';saveTeam();}
+      if(gen===tGen)team.dirty=0;team.lastPut=Date.now();team.etag='';saveTeam();}
     team.wait=0;team.okAt=Date.now();saveTeam();tSay('ok');
   }catch(e){tSay('err');}finally{tBusy=false;}}
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'たったいま':m<60?m+'分前に':m<1440?Math.round(m/60)+'時間前に':md(t)+'に';};
 function tStatTxt(){if(!team)return'';if(tStat.s==='sync')return'合わせています…';if(tStat.s==='auth')return'！つながりません（合いカギが切れたか、消されています）。リーダーに聞いてください';
   if(navigator.onLine===false)return'圏外です。電波がもどったら合わせます（記録は携帯に残っています）';
-  if(tStat.s==='err')return'！うまく合わせられませんでした。少しあとで自動でやり直します（記録は携帯に残っています）';return team.okAt?'✓ '+ago(team.okAt)+' 合わせた':'まだ合わせていません';}
+  if(tStat.s==='err')return'！うまく合わせられませんでした。少しあとで自動でやり直します（記録は携帯に残っています）';return (team.okAt?'✓ '+ago(team.okAt)+' 合わせた':'まだ合わせていません')+(tUnread?'（'+tUnread+'人分は読めませんでした。招待が古いか、ちがうかもしれません）':'');}
 function teamCard(){const b=$('teamCard');if(!b)return;b.textContent='';
   if(!team){b.append('チームで記録を合わせる ›',el('div',{cls:'small',text:'仲間の携帯と、通った家・配った家をひとつに'}));return;}
   b.append('チーム '+(Object.keys(peers).length+1)+'人 ›',el('div',{cls:'small',text:tStatTxt()}));}
@@ -698,10 +701,10 @@ const inviteCode=()=>'GYK1.'+b64u.enc(JSON.stringify({o:team.o,r:team.r,t:team.t
 const inviteText=()=>'「いまどこの行政区？」のチームへの招待です。\n下のリンクを押して、画面のとおりに進んでください（1分ほど）。\n※この招待はチームの合いカギです。転送したり、SNSにのせたりしないでください。\n'+location.origin+location.pathname+'?openExternalBrowser=1#join='+inviteCode();
 function parseInvite(s){const m=/GYK1\.[A-Za-z0-9_-]{40,}/.exec(String(s||''));if(!m)return null;try{const o=JSON.parse(b64u.dec(m[0].slice(5)));if(o&&typeof o.o==='string'&&typeof o.r==='string'&&typeof o.t==='string'&&typeof o.k==='string'&&/^[\w.-]{1,60}$/.test(o.o)&&/^[\w.-]{1,100}$/.test(o.r)&&bytesOf(o.k).length===16)return o;}catch(e){}return null;}
 const newDev=()=>{let s='d_';const c='abcdefghijklmnopqrstuvwxyz0123456789',r=crypto.getRandomValues(new Uint8Array(10));r.forEach(v=>{s+=c[v%36];});return s;};
-async function joinTeam(o,name,lead){team={o:o.o,r:o.r,t:o.t,k:o.k,id:newDev(),name:String(name).trim().slice(0,12),lead:lead?1:0,dirty:1};
-  const r=await ghCall('/repos/'+encodeURIComponent(o.o)+'/'+encodeURIComponent(o.r));
-  if(r.s!==200){team=null;return r.s===401?'この招待の合いカギは、もう使えません。リーダーに新しい招待をもらってください':'置き場所につながりませんでした（'+r.s+'）。電波のよい所でもう一度ためしてください';}
-  peers={};saveTeam();teamApply(true);teamSync(2);return'';}
+async function joinTeam(o,name,lead){const nt={o:o.o,r:o.r,t:o.t,k:o.k,id:newDev(),name:String(name).trim().slice(0,12),lead:lead?1:0,dirty:1};
+  const r=await ghCall('/repos/'+encodeURIComponent(o.o)+'/'+encodeURIComponent(o.r),{tok:o.t}); // たしかめ終わるまで、設定として使わない
+  if(r.s!==200){return r.s===401?'この招待の合いカギは、もう使えません。リーダーに新しい招待をもらってください':'置き場所につながりませんでした（'+r.s+'）。電波のよい所でもう一度ためしてください';}
+  team=nt;peers={};saveTeam();teamApply(true);teamSync(2);return'';}
 function renderTeam(){const box=$('teamBody');box.textContent='';const P=(txt,cls)=>el('p',{cls:cls||'small',text:txt});
   const seeTxt='仲間に見えるもの：あなたの名前、前を通った家・配った家（地図の点と数）、さいごに送った時刻。見えないもの：走った線、地点メモ、いまいる場所そのもの。ただし記録中は数分おきに送るので、どのあたりを回っているかは仲間に分かります。出発地のまわりの家も、ほかの家と同じように仲間に見えます。';
   if(team){$('tmT').textContent='チーム（'+(Object.keys(peers).length+1)+'人）';box.append(P(tStatTxt(),''));
@@ -719,7 +722,9 @@ function renderTeam(){const box=$('teamBody');box.textContent='';const P=(txt,cl
         try{await navigator.clipboard.writeText(tx);toast('招待をコピーしました。チームのLINEグループだけに貼ってください');}catch(e){toast('コピーできませんでした');}}}}));
       box.append(P('この招待は、チームの合いカギです。チームの人だけのグループに送ってください。選挙が終わったら、GitHubで合いカギ（gyoseiku-team）と置き場所（'+team.r+'）を消すと、だれもつながらなくなります。'));}
     let arm=0;const lv=el('button',{type:'button',cls:'danger',text:'チームから抜ける'});lv.addEventListener('click',()=>{if(Date.now()-arm>6000){arm=Date.now();lv.textContent='本当に抜けますか？ もう一度押すと抜けます（自分の記録は携帯に残ります）';return;}
-      team=null;peers={};LS.del(TKEY);idb.set('team.peers',{}).catch(()=>{});teamApply(true);renderTeam();teamCard();toast('チームから抜けました');});acts.append(lv);
+      const old=team;team=null;peers={};LS.del(TKEY);idb.set('team.peers',{}).catch(()=>{});teamApply(true);renderTeam();teamCard();toast('チームから抜けました');
+      (async()=>{try{const u='/repos/'+encodeURIComponent(old.o)+'/'+encodeURIComponent(old.r)+'/contents/members/'+old.id+'.json';let sha=old.sha;if(!sha){const g=await ghCall(u,{tok:old.t});sha=g.body&&g.body.sha;}
+        if(sha)await ghCall(u,{method:'DELETE',tok:old.t,body:{message:'leave',sha}});}catch(e){}})();});acts.append(lv); // 置き場所の自分の分も消す（仲間の地図から消える）
     box.append(P(seeTxt));return;}
   $('tmT').textContent='チームで記録を合わせる';
   const code=el('input',{cls:'tin',type:'text',placeholder:'LINEでとどいた招待を、ここに貼りつけ',autocomplete:'off'}),name=el('input',{cls:'tin',type:'text',maxlength:'12',placeholder:'あなたの名前（仲間に見えます）',autocomplete:'off'});
@@ -747,7 +752,7 @@ function renderTeam(){const box=$('teamBody');box.textContent='';const P=(txt,cl
   ol.append(li1,li2,li3);det.append(ol);
   const tok=el('input',{cls:'tin',type:'password',placeholder:'合いカギ（github_pat_ で始まる文字）を貼りつけ',autocomplete:'off'}),nm2=el('input',{cls:'tin',type:'text',maxlength:'12',placeholder:'あなたの名前（仲間に見えます）',autocomplete:'off'});
   const mk=el('button',{type:'button',text:'チームを作る',style:'background:var(--pink);color:#fff'});let wide=0;
-  mk.addEventListener('click',async()=>{const tk=tok.value.trim();if(!/^[A-Za-z0-9_]{20,300}$/.test(tk)){toast('合いカギの文字が正しくないようです。GitHubのコピー印でコピーして、貼りつけてください');return;}if(!nm2.value.trim()){toast('名前を入れてください');return;}
+  mk.addEventListener('click',async()=>{const tk=tok.value.trim();if(!/^github_pat_[A-Za-z0-9_]{20,300}$/.test(tk)){toast(/^gh[a-z]_/.test(tk)?'この合いカギは古い形（すべての置き場所に効く形）です。手順2のリンクから作りなおしてください':'合いカギの文字が正しくないようです（github_pat_ で始まります）。GitHubのコピー印でコピーして、貼りつけてください');return;}if(!nm2.value.trim()){toast('名前を入れてください');return;}
     if(!crypto.subtle){toast('この開き方では使えません。Safari か Chrome で開いてください');return;}
     mk.disabled=true;mk.textContent='たしかめています…';const done=m=>{mk.disabled=false;mk.textContent='チームを作る';if(m)toast(m);};
     try{const u=await ghCall('/user',{tok:tk});if(u.s!==200||!u.body||!u.body.login)return done(u.s===401?'この合いカギは使えませんでした。コピーしなおして、もう一度貼りつけてください':'GitHubにつながりませんでした（'+u.s+'）');
@@ -755,14 +760,14 @@ function renderTeam(){const box=$('teamBody');box.textContent='';const P=(txt,cl
       if(rp.s!==200)return done('合いカギが置き場所「'+TREPO+'」をあけられません。合いカギを作るとき「Only select repositories」で「'+TREPO+'」をえらびましたか？ 作りなおして、もう一度貼りつけてください');
       if(rp.body&&rp.body.private===false)return done('置き場所が「公開（Public）」になっています。GitHubで置き場所を消して、「Private」で作りなおしてください');
       if(!wide){const ls=await ghCall('/user/repos?per_page=100&affiliation=owner',{tok:tk}); // カギがほかの置き場所まであけられないか確かめる
-        const ot=ls.s===200&&Array.isArray(ls.body)?ls.body.find(x=>x&&x.private&&x.name!==TREPO&&typeof x.full_name==='string'):null,pr=ot?await ghCall('/repos/'+ot.full_name+'/contents/',{tok:tk}):null; // ほかの非公開の置き場所を、ためしに読んでみる
-        if(pr&&pr.s===200){wide=1;return done('！この合いカギは、ほかの非公開の置き場所もあけられるようです。仲間に配るカギなので、「Only select repositories」で「'+TREPO+'」だけをえらんで作りなおすのが安全です。このまま進めるなら、もう一度「チームを作る」を押してください');}}
+        const ots=ls.s===200&&Array.isArray(ls.body)?ls.body.filter(x=>x&&x.private&&x.name!==TREPO&&typeof x.full_name==='string').slice(0,5):[];let open=false;for(const ot of ots){const pr=await ghCall('/repos/'+ot.full_name+'/contents/',{tok:tk});if(pr.s===200){open=true;break;}} // ほかの非公開の置き場所を、ためしに読んでみる
+        if(open){wide=1;return done('！この合いカギは、ほかの非公開の置き場所もあけられるようです。仲間に配るカギなので、「Only select repositories」で「'+TREPO+'」だけをえらんで作りなおすのが安全です。このまま進めるなら、もう一度「チームを作る」を押してください');}}
       const k=b64(crypto.getRandomValues(new Uint8Array(16))),msg=await joinTeam({o:u.body.login,r:TREPO,t:tk,k},nm2.value,true);if(msg)return done(msg);
       prefs.leadT=0;savePrefs();done('');renderTeam();teamCard();toast('チームを作りました。「仲間に招待を送る」で、LINEグループに送ってください');
     }catch(e){done('つながりませんでした。電波のよい所でもう一度ためしてください');}});
   const a2=el('div',{cls:'acts'});a2.append(mk);det.append(tok,nm2,a2,P('合いカギは、この携帯の中と、招待の中にだけ入ります。チャットやSNSには貼らないでください。期限は30日で、すぎると自動で使えなくなります。'));box.append(det);}
 $('teamCard').addEventListener('click',()=>{renderTeam();openSheet('teamSheet');});
-if(team){idb.get('team.peers').then(p=>{if(p&&typeof p==='object'){peers=p;teamApply(true);}}).catch(()=>{}).then(()=>teamSync(1));}
+if(team){idb.get('team.peers').then(p=>{if(p&&typeof p==='object'){peers={};Object.keys(p).forEach(id=>{const q=p[id];if(q&&q.pass instanceof Int32Array&&q.post instanceof Int32Array&&typeof q.name==='string')peers[id]=q;});teamApply(true);}}).catch(()=>{}).then(()=>teamSync(1));}
 setInterval(()=>{if(!document.hidden)teamSync(0);},60000);
 addEventListener('online',()=>teamSync(1));
 if(location.hash.indexOf('#join=')===0){const o=parseInvite(location.hash);joinCode=o?location.hash.slice(6):'';try{history.replaceState(null,'',location.pathname);}catch(e){}
@@ -989,27 +994,32 @@ $('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.
 let gpxMode='car';$('gpxB').addEventListener('click',()=>openSheet('gpxSheet'));
 $('gCar').addEventListener('click',()=>{gpxMode='car';$('gpx').click();});$('gPost').addEventListener('click',()=>{gpxMode='post';$('gpx').click();});
 $('gpx').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{if(f.size>3e7)throw 0;saveTrack(true);
+  try{if(f.size>3e7){toast('ファイルが大きすぎます（30MBまで）。1日ごとに分けて書き出してください');return;}saveTrack(true);
     const doc=new DOMParser().parseFromString(await f.text(),'application/xml');if(doc.getElementsByTagName('parsererror').length)throw 0;
-    const pts=[],ns=doc.getElementsByTagName('trkpt');for(let i=0;i<ns.length&&pts.length<400000;i++){const n=ns[i],la=+n.getAttribute('lat'),lo=+n.getAttribute('lon'),tn=n.getElementsByTagName('time')[0],tm=tn?Date.parse(tn.textContent):NaN;
+    const pts=[],ns=doc.getElementsByTagNameNS('*','trkpt'),ptime=s=>{s=String(s||'').trim();if(s&&!/(Z|[+-]\d\d:?\d\d)$/i.test(s))s+='Z';return Date.parse(s);}; // 時刻にゾーンが無ければ世界標準時として読む（GPXの決まり）
+    for(let i=0;i<ns.length&&pts.length<400000;i++){const n=ns[i],la=+n.getAttribute('lat'),lo=+n.getAttribute('lon'),tn=n.getElementsByTagNameNS('*','time')[0],tm=tn?ptime(tn.textContent):NaN;
       if(okLL(la,lo)&&okT(tm)&&la>35.85&&la<36.10&&lo>140.05&&lo<140.30)pts.push([la,lo,tm]);}
     if(!pts.length){toast('このファイルには、牛久市のあたりの時刻つきの道の記録が見つかりませんでした');return;}
     pts.sort((a,b)=>a[2]-b[2]);const pm=gpxMode==='post',minD=pm?8:25,days={};pts.forEach(q=>{const k=dayKey(new Date(q[2]));(days[k]=days[k]||[]).push(q);});
-    let m=0,skip=0;const out=[];
-    Object.keys(days).forEach(dk=>{const tr=dk===tDay?track:cleanTrack(LS.get(TK(dk),null)),busy=tr.segs.map(s=>[s.t0-5,s.t0+(s.p.length?s.p[s.p.length-1][2]:0)+5]);let seg=null,last=null,seenT=0,seen=null,n0=tr.segs.reduce((a,s)=>a+s.p.length,0);
-      days[dk].forEach(q=>{const ts=Math.round(q[2]/1000),ll=[q[0],q[1]];if(busy.some(b=>ts>=b[0]&&ts<=b[1])){skip++;seg=null;last=null;seen=null;return;}
-        if(!seg||ts-seenT>120||(seen&&dist(seen,ll)>400)){seg=pm?{t0:ts,m:'p',p:[]}:{t0:ts,p:[]};tr.segs.push(seg);last=null;}
-        seenT=ts;seen=ll;if(last&&dist(last,ll)<minD)return;if(n0>60000)return;if(last)m+=dist(last,ll);seg.p.push([Math.round(q[0]*1e5),Math.round(q[1]*1e5),ts-seg.t0]);last=ll;n0++;});
-      tr.segs=tr.segs.filter(s=>s.p.length>1).sort((a,b)=>a.t0-b.t0);out.push([dk,tr]);});
+    let m=0,skip=0;const out=[],added=[];
+    Object.keys(days).forEach(dk=>{const tr=dk===tDay?track:cleanTrack(LS.get(TK(dk),null)),busy=tr.segs.map(s=>[s.t0-1,s.t0+(s.p.length?s.p[s.p.length-1][2]:0)+1]);let seg=null,last=null,seenT=0,seen=null,pend=null,n0=tr.segs.reduce((a,s)=>a+s.p.length,0);
+      const close=()=>{if(seg&&pend&&last){m+=dist(last,pend.ll);seg.p.push([Math.round(pend.ll[0]*1e5),Math.round(pend.ll[1]*1e5),pend.ts-seg.t0]);}pend=null;}; // 区間の終わりの点は、間引かずに必ず残す（終わりの時刻がずれないように）
+      days[dk].forEach(q=>{const ts=Math.round(q[2]/1000),ll=[q[0],q[1]];if(busy.some(b=>ts>=b[0]&&ts<=b[1])){skip++;close();seg=null;last=null;seen=null;return;}
+        if(!seg||ts-seenT>120||(seen&&dist(seen,ll)>400)){close();seg=pm?{t0:ts,m:'p',p:[]}:{t0:ts,p:[]};tr.segs.push(seg);added.push(seg);last=null;}
+        seenT=ts;seen=ll;if(n0>60000)return;if(last&&dist(last,ll)<minD){pend={ll,ts};return;}pend=null;if(last)m+=dist(last,ll);seg.p.push([Math.round(q[0]*1e5),Math.round(q[1]*1e5),ts-seg.t0]);last=ll;n0++;});
+      close();tr.segs=tr.segs.filter(s=>s.p.length>1).sort((a,b)=>a.t0-b.t0);out.push([dk,tr]);});
     if(m<30){toast(skip?'この記録は、すでに入っている時間と重なっていたので、足すものがありませんでした':'足せる道の記録がありませんでした');track=cleanTrack(LS.get(TK(tDay),null));return;}
-    out.forEach(x=>{LS.set(TK(x[0]),{v:1,segs:x[1].segs});});track=cleanTrack(LS.get(TK(tDay),null));lastPt=null;prefs.bRecount=1;savePrefs();
-    if(pm&&!PM())setMode('post');closeSheets();drawTrack();rebuildCover();updNext();toast('道の記録を読みこみました（約'+(m/1000).toFixed(1)+'km）'+(pm?'。道ぞいの家に輪が出ます。配った家をタップしてください':'。前を通った家に足しました')+(skip?'（すでにある時間と重なる分は、のぞきました）':''));
+    let saved=true;out.forEach(x=>{if(!LS.set(TK(x[0]),{v:1,segs:x[1].segs}))saved=false;});track=cleanTrack(LS.get(TK(tDay),null));lastPt=null;
+    if(!saved){toast('携帯の空きが足りず、道の記録を保存できませんでした。古い日のファイルは分けて読みこんでください');drawTrack();rebuildCover();return;}
+    if(!pm){if(B){eachTrackPt(added.filter(s=>s.p.length>1),(la,lo)=>markB(la,lo,bcov,27));bDirty=true;saveB();}else{prefs.bRecount=1;savePrefs();}} // 足した道のぶんだけ数える（前の記録を数え直さない）
+    if(pm&&!PM()&&!recOn)setMode('post');closeSheets();drawTrack();rebuildCover();updNext();toast('道の記録を読みこみました（約'+(m/1000).toFixed(1)+'km）'+(pm?'。道ぞいの家に輪が出ます。配った家をタップしてください':'。前を通った家に足しました')+(skip?'（すでにある時間と重なる分は、のぞきました）':''));
   }catch(err){toast('このファイルは読みこめませんでした。GPXという形式のファイルをえらんでください');}});
 let wipeArm=0;
 $('wipe').addEventListener('click',()=>{const b=$('wipe'),now=Date.now();
   if(now-wipeArm>6000){wipeArm=now;b.textContent='本当に消しますか？ 済・メモ・走った線がぜんぶ消えます。もう一度押すと消えます';setTimeout(()=>{if(wipeArm&&Date.now()-wipeArm>=6000)b.textContent='記録をすべて消す';},6100);return;}
   if(now-wipeArm<1500)return; // つづけて2回押しただけでは消さない
   saveTrack(true);const keep={};LS.keys().forEach(k=>{if(k!==PK){keep[k]=LS.get(k,null);LS.del(k);}});
+  bLost=[];pLost=[];
   const reload=()=>{visits=LS.get(VK,{v:1,dataVer:'2020-04-01',visits:{}});spots=LS.get(SK,{v:1,spots:[]});track=cleanTrack(LS.get(TK(tDay),null));lastPt=null;DATA.features.forEach(x=>refresh(x.properties.no));count();drawSpots();drawTrack();rebuildCover();updNext();renderList();if(hereJ&&lastFix)paintHere();};
   wipeArm=0;b.textContent='記録をすべて消す';reload();
   toast('記録をすべて消しました',()=>{for(const k in keep)LS.set(k,keep[k]);reload();});});
@@ -1019,7 +1029,7 @@ $('wipe').addEventListener('click',()=>{const b=$('wipe'),now=Date.now();
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!e.target.closest('#map'))e.preventDefault();},{passive:false});
 
 // ---------- 起動 ----------
-if(DEVOK)window.T={rot:()=>rot,team:()=>team,tcov:()=>tcov,tpost:()=>tpost,sync:f=>teamSync(f),invite:()=>inviteCode(),map:()=>map,B:()=>B,post:()=>post,pcand:()=>pcand,bcov:()=>bcov}; // テスト用の読み取り口（手元のパソコンで動かすときだけ）
+if(DEVOK)window.T={peers:()=>peers,rot:()=>rot,team:()=>team,tcov:()=>tcov,tpost:()=>tpost,sync:f=>teamSync(f),invite:()=>inviteCode(),map:()=>map,B:()=>B,post:()=>post,pcand:()=>pcand,bcov:()=>bcov}; // テスト用の読み取り口（手元のパソコンで動かすときだけ）
 recBtn();
 loadBuildings().catch(()=>{});
 if(prefs.rec&&dayKey(new Date(prefs.rec))===dayKey()&&Date.now()-(prefs.recLast||prefs.rec)<72e5){setRec(true);start();keepAwake();toast('記録を再開しました');}
