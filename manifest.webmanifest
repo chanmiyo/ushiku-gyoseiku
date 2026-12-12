@@ -2,7 +2,7 @@
  "id": "./",
  "lang": "ja",
  "name": "いまどこの行政区？（牛久市）",
- "short_name": "うしく行政区",
+ "short_name": "いまどこ行政区",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
